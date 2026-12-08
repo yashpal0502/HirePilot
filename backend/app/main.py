@@ -1,8 +1,9 @@
-from fastapi import FastAPI
+from fastapi import FastAPI, Depends
 from fastapi.middleware.cors import CORSMiddleware
 
 from app.core.config import settings
 from app.core.supabase import supabase
+from app.core.dependencies import get_current_user
 
 app = FastAPI(
     title="HirePilot API",
@@ -38,3 +39,12 @@ def database_health():
     except Exception as error:
 
         return {"status": "error", "message": str(error)}
+
+
+@app.get("/api/auth/me")
+def get_profile(current_user=Depends(get_current_user)):
+    return {
+        "id": current_user.id,
+        "email": current_user.email,
+        "message": "Authenticated successfully",
+    }
