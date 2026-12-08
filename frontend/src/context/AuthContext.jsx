@@ -50,7 +50,7 @@ export const AuthProvider = ({ children }) => {
   };
 
   //   Register
-  const register = async ({ fullName, email, password }) => {
+  const register = async (fullName, email, password) => {
     try {
       const { data, error } = await supabase.auth.signUp({
         email,
@@ -61,6 +61,7 @@ export const AuthProvider = ({ children }) => {
           },
         },
       });
+      // console.log("Registration Successful:", data);
 
       return data;
     } catch (error) {

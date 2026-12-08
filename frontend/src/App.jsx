@@ -1,40 +1,31 @@
-import React, { useEffect, useState } from "react";
-import API from "./services/api";
+import React from "react";
+import { Navigate, Route, Routes } from "react-router-dom";
+import Login from "./pages/Login";
+import Register from "./pages/Register";
+import ProtectedRoute from "./components/ProtectedRoute";
+import Dashboard from "./pages/Dashboard";
 
 const App = () => {
-  const [status, setStatus] = useState("Checking backend...");
-
-  useEffect(() => {
-    const checkBackend = async () => {
-      try {
-        const response = await API.get("/health");
-
-        setStatus(response.data.status);
-      } catch (error) {
-        setStatus("Backend connection failed");
-
-        console.error(error);
-      }
-    };
-
-    checkBackend();
-  }, []);
   return (
-    <div className="min-h-screen bg-slate-950 text-white flex items-center justify-center">
-      <div className="text-center">
-        <h1 className="text-5xl font-bold text-blue-500">HirePilot</h1>
+    <>
+      <Routes>
+        {/* Public Routes */}
 
-        <p className="mt-4 text-slate-400">
-          Intelligent Recruitment. Simplified Hiring.
-        </p>
+        <Route path="/login" element={<Login />} />
 
-        <div className="mt-8 rounded-xl bg-slate-900 p-5">
-          <p>Backend Status:</p>
+        <Route path="/register" element={<Register />} />
 
-          <p className="mt-2 text-green-400 font-semibold">{status}</p>
-        </div>
-      </div>
-    </div>
+        {/* Protected Routes */}
+
+        <Route element={<ProtectedRoute />}>
+          <Route path="/dashboard" element={<Dashboard />} />
+        </Route>
+
+        {/* Default Route */}
+
+        <Route path="/" element={<Navigate to="/dashboard" replace />} />
+      </Routes>
+    </>
   );
 };
 
