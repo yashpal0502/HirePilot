@@ -99,3 +99,27 @@ def update_job(db, job_id: str, job_data: JobCreate, user_id: str):
 
     except Exception as error:
         raise HTTPException(status_code=500, detail=f"Job update failed: {str(error)}")
+
+
+def delete_job(db, job_id: str, user_id: str):
+    try:
+        response = (
+            db.table("jobs")
+            .delete()
+            .eq("id", job_id)
+            .eq("created_by", user_id)
+            .execute()
+        )
+
+        if not response.data:
+            raise HTTPException(status_code=404, detail="Job not found")
+
+        return {"message": "Job deleted successfully", "deleted_job": response.data[0]}
+
+    except HTTPException:
+        raise
+
+    except Exception as error:
+        raise HTTPException(
+            status_code=500, detail=f"Job deletion failed: {str(error)}"
+        )
