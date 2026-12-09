@@ -81,15 +81,12 @@ const Login = () => {
               Password
             </label>
 
-            <button
-              type="button"
+            <Link
+              to="/forgot-password"
               className="text-xs font-semibold text-indigo-600 hover:text-indigo-700"
-              onClick={() =>
-                toast("Password recovery will be added in a later step.")
-              }
             >
               Forgot password?
-            </button>
+            </Link>
           </div>
 
           <div className="relative">

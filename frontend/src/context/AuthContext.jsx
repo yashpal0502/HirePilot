@@ -80,7 +80,26 @@ export const AuthProvider = ({ children }) => {
     }
   };
 
-  const value = { user, session, loading, login, register, logout };
+  // Reset password
+  const resetPassword = async (email) => {
+    const { data, error } = await supabase.auth.resetPasswordForEmail(email, {
+      redirectTo: `${window.location.origin}/reset-password`,
+    });
+
+    if (error) throw error;
+
+    return data;
+  };
+
+  const value = {
+    user,
+    session,
+    loading,
+    login,
+    register,
+    logout,
+    resetPassword,
+  };
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 };
