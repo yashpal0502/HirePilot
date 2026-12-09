@@ -4,13 +4,32 @@ import Login from "./pages/Login";
 import Register from "./pages/Register";
 import ProtectedRoute from "./components/ProtectedRoute";
 import Dashboard from "./pages/Dashboard";
+import { Toaster } from "react-hot-toast";
+import Navbar from "./components/layout/Navbar";
+import Home from "./pages/Home";
 
 const App = () => {
   return (
     <>
+      <Toaster
+        position="top-right"
+        toastOptions={{
+          duration: 3000,
+          style: {
+            borderRadius: "12px",
+            background: "#ffffff",
+            color: "#0f172a",
+            border: "1px solid #e2e8f0",
+            fontSize: "14px",
+          },
+        }}
+      />
+
+      <Navbar />
       <Routes>
         {/* Public Routes */}
 
+        <Route path="/" element={<Home />} />
         <Route path="/login" element={<Login />} />
 
         <Route path="/register" element={<Register />} />
