@@ -4,6 +4,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from app.core.config import settings
 from app.core.supabase import supabase
 from app.core.dependencies import get_current_user
+from app.api.routes import jobs
 
 app = FastAPI(
     title="HirePilot API",
@@ -18,6 +19,8 @@ app.add_middleware(
     allow_methods=["*"],
     allow_headers=["*"],
 )
+
+app.include_router(jobs.router)
 
 
 @app.get("/")
