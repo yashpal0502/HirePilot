@@ -1,6 +1,7 @@
 import axios from "axios";
 import { supabase } from "./supabase";
 
+// JWT travel from React to FastAPI
 const API = axios.create({
   baseURL: "http://localhost:8000",
 });
