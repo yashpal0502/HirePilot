@@ -67,3 +67,35 @@ def get_job_by_id(db, job_id: str, user_id: str):
         raise HTTPException(
             status_code=500, detail=f"Failed to fetch job: {str(error)}"
         )
+
+
+def update_job(db, job_id: str, job_data: JobCreate, user_id: str):
+    try:
+        # Get only fields supplied by the recruiter
+        update_data = job_data.model_dump(exclude_unset=True)
+
+        if not update_data:
+            raise HTTPException(status_code=400, detail="No fields provided for update")
+
+        # Prevent explicit null values for these fields
+        if any(value is None for value in update_data.values()):
+            raise HTTPException(status_code=400, detail="Job fields cannot be null")
+
+        response = (
+            db.table("jobs")
+            .update(update_data)
+            .eq("id", job_id)
+            .eq("created_by", user_id)
+            .execute()
+        )
+
+        if not response.data:
+            raise HTTPException(status_code=404, detail="Job not found")
+
+        return response.data[0]
+
+    except HTTPException:
+        raise
+
+    except Exception as error:
+        raise HTTPException(status_code=500, detail=f"Job update failed: {str(error)}")

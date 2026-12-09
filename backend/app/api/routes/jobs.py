@@ -5,8 +5,8 @@ from uuid import UUID
 
 from app.core.dependencies import get_current_user
 from app.core.supabase import get_user_supabase
-from app.schemas.job import JobCreate
-from app.services.job_service import create_job, get_all_jobs, get_job_by_id
+from app.schemas.job import JobCreate, JobUpdate
+from app.services.job_service import create_job, get_all_jobs, get_job_by_id, update_job
 
 router = APIRouter(prefix="/api/jobs", tags=["Jobs"])
 
@@ -55,3 +55,22 @@ def get_job_endpoint(
     db = get_user_supabase(token)
 
     return get_job_by_id(db=db, job_id=str(job_id), user_id=current_user.id)
+
+
+@router.patch("/{job_id}")
+def update_job_endpoint(
+    job_id: UUID,
+    job_data: JobUpdate,
+    authorization: str = Header(...),
+    current_user=Depends(get_current_user),
+):
+    if not authorization.startswith("Bearer "):
+        raise HTTPException(status_code=401, detail="Invalid authorization header")
+
+    token = authorization.split(" ", 1)[1]
+
+    db = get_user_supabase(token)
+
+    return update_job(
+        db=db, job_id=str(job_id), job_data=job_data, user_id=current_user.id
+    )
