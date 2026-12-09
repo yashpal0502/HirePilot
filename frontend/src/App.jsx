@@ -5,9 +5,7 @@ import Register from "./pages/Register";
 import ProtectedRoute from "./components/ProtectedRoute";
 import Dashboard from "./pages/Dashboard";
 import { Toaster } from "react-hot-toast";
-import Navbar from "./components/layout/Navbar";
 import Home from "./pages/Home";
-import Footer from "./components/layout/Footer";
 
 const App = () => {
   return (
@@ -25,8 +23,6 @@ const App = () => {
           },
         }}
       />
-
-      <Navbar />
       <Routes>
         {/* Public Routes */}
 
@@ -45,8 +41,6 @@ const App = () => {
 
         <Route path="/" element={<Navigate to="/dashboard" replace />} />
       </Routes>
-
-      <Footer />
     </>
   );
 };
