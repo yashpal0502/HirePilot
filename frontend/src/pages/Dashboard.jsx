@@ -12,6 +12,7 @@ import {
   Users,
 } from "lucide-react";
 import ActiveJobs from "../components/dashboard/ActiveJobs";
+import RecruitmentAnalytics from "../components/dashboard/RecruitmentAnalytics";
 
 const getGreeting = () => {
   const hour = new Date().getHours();
@@ -128,6 +129,8 @@ const Dashboard = () => {
       <motion.section variants={item}>
         <DashboardStats />
         <ActiveJobs />
+
+        <RecruitmentAnalytics />
       </motion.section>
     </motion.div>
   );
