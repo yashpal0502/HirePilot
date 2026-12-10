@@ -84,3 +84,69 @@ def get_dashboard_stats(
         "in_interview": in_interview,
         "selected": selected,
     }
+
+
+@router.get("/recent-candidates")
+def get_recent_candidates(
+    authorization: str = Header(...), current_user=Depends(get_current_user)
+):
+    if not authorization.startswith("Bearer "):
+        raise HTTPException(status_code=401, detail="Invalid authorization header")
+
+    token = authorization.split(" ", 1)[1]
+    db = get_user_supabase(token)
+
+    response = (
+        db.table("candidates")
+        .select("id, full_name, email, current_stage, created_at, jobs(title)")
+        .eq("created_by", str(current_user.id))
+        .order("created_at", desc=True)
+        .limit(5)
+        .execute()
+    )
+
+    candidates = []
+
+    for candidate in response.data:
+        job = candidate.pop("jobs", None)
+
+        candidates.append(
+            {**candidate, "job_title": job["title"] if job else "Unknown Job"}
+        )
+
+    return candidates
+
+
+@router.get("/active-jobs")
+def get_active_jobs(
+    authorization: str = Header(...), current_user=Depends(get_current_user)
+):
+    if not authorization.startswith("Bearer "):
+        raise HTTPException(status_code=401, detail="Invalid authorization header")
+
+    token = authorization.split(" ", 1)[1]
+    db = get_user_supabase(token)
+
+    response = (
+        db.table("jobs")
+        .select("id, title, department, location, status, created_at")
+        .eq("created_by", str(current_user.id))
+        .eq("status", "open")
+        .order("created_at", desc=True)
+        .limit(5)
+        .execute()
+    )
+
+    jobs = []
+
+    for job in response.data:
+        candidates_response = (
+            db.table("candidates")
+            .select("id", count="exact", head=True)
+            .eq("job_id", job["id"])
+            .execute()
+        )
+
+        jobs.append({**job, "candidate_count": candidates_response.count or 0})
+
+    return jobs

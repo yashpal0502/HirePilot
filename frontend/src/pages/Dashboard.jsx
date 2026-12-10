@@ -11,6 +11,7 @@ import {
   BriefcaseBusiness,
   Users,
 } from "lucide-react";
+import ActiveJobs from "../components/dashboard/ActiveJobs";
 
 const getGreeting = () => {
   const hour = new Date().getHours();
@@ -126,6 +127,7 @@ const Dashboard = () => {
       {/* Quick overview heading */}
       <motion.section variants={item}>
         <DashboardStats />
+        <ActiveJobs />
       </motion.section>
     </motion.div>
   );
