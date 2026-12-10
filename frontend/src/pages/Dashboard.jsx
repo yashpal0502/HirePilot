@@ -1,6 +1,7 @@
 import { Link } from "react-router-dom";
 import { motion, useReducedMotion } from "framer-motion";
 import { useAuth } from "../context/AuthContext";
+import DashboardStats from "../components/dashboard/DashboardStats";
 
 import {
   Plus,
@@ -124,55 +125,7 @@ const Dashboard = () => {
 
       {/* Quick overview heading */}
       <motion.section variants={item}>
-        <div className="mb-5 flex flex-wrap items-end justify-between gap-3">
-          <div>
-            <h2 className="text-xl font-bold tracking-tight text-slate-900">
-              Recruitment Overview
-            </h2>
-
-            <p className="mt-1 text-sm text-slate-500">
-              A quick look at your recruitment workspace.
-            </p>
-          </div>
-
-          <span className="inline-flex items-center gap-2 rounded-full border border-slate-200 bg-white px-3.5 py-1.5 text-xs font-medium text-slate-600 shadow-sm">
-            <span className="h-1.5 w-1.5 rounded-full bg-indigo-500" />
-            All activity
-          </span>
-        </div>
-
-        {/* Placeholder for upcoming statistics */}
-        <div className="grid gap-4 sm:grid-cols-2">
-          <div className="flex items-center gap-5 rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
-            <div className="flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl bg-indigo-50 text-indigo-600 ring-1 ring-inset ring-indigo-100">
-              <BriefcaseBusiness size={24} strokeWidth={1.8} />
-            </div>
-
-            <div>
-              <p className="font-semibold text-slate-900">Job Openings</p>
-
-              <p className="mt-1 text-sm leading-6 text-slate-500">
-                Manage and monitor your open positions
-              </p>
-            </div>
-          </div>
-
-          <div className="flex items-center gap-5 rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
-            <div className="flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl bg-violet-50 text-violet-600 ring-1 ring-inset ring-violet-100">
-              <Users size={24} strokeWidth={1.8} />
-            </div>
-
-            <div>
-              <p className="font-semibold text-slate-900">
-                Candidate Management
-              </p>
-
-              <p className="mt-1 text-sm leading-6 text-slate-500">
-                Track applicants throughout the hiring process
-              </p>
-            </div>
-          </div>
-        </div>
+        <DashboardStats />
       </motion.section>
     </motion.div>
   );
