@@ -8,6 +8,7 @@ import { Toaster } from "react-hot-toast";
 import Home from "./pages/Home";
 import ForgotPassword from "./pages/ForgotPassword";
 import ResetPassword from "./pages/ResetPassword";
+import DashboardLayout from "./components/layout/DashboardLayout";
 
 const App = () => {
   return (
@@ -30,7 +31,6 @@ const App = () => {
 
         <Route path="/" element={<Home />} />
         <Route path="/login" element={<Login />} />
-
         <Route path="/register" element={<Register />} />
         <Route path="/forgot-password" element={<ForgotPassword />} />
         <Route path="/reset-password" element={<ResetPassword />} />
@@ -38,12 +38,10 @@ const App = () => {
         {/* Protected Routes */}
 
         <Route element={<ProtectedRoute />}>
-          <Route path="/dashboard" element={<Dashboard />} />
+          <Route element={<DashboardLayout />}>
+            <Route path="/dashboard" element={<Dashboard />} />
+          </Route>
         </Route>
-
-        {/* Default Route */}
-
-        <Route path="/" element={<Navigate to="/dashboard" replace />} />
       </Routes>
     </>
   );
