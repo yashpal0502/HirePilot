@@ -5,6 +5,7 @@ import API from "../services/api";
 import CandidatesStats from "../components/candidates/CandidatesStats";
 import CandidatesToolbar from "../components/candidates/CandidatesToolbar";
 import CandidatesTable from "../components/candidates/CandidatesTable";
+import CandidateDetails from "../components/candidates/CandidateDetails";
 
 const Candidates = () => {
   const [candidates, setCandidates] = useState([]);
@@ -139,6 +140,16 @@ const Candidates = () => {
           onView={handleView}
           onEdit={handleEdit}
           onDelete={handleDelete}
+        />
+      )}
+
+      {showDetails && (
+        <CandidateDetails
+          candidate={selectedCandidate}
+          onClose={() => {
+            setShowDetails(false);
+            setSelectedCandidate(null);
+          }}
         />
       )}
     </div>
