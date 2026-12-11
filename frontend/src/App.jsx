@@ -10,6 +10,7 @@ import ForgotPassword from "./pages/ForgotPassword";
 import ResetPassword from "./pages/ResetPassword";
 import DashboardLayout from "./components/layout/DashboardLayout";
 import Jobs from "./pages/Jobs";
+import Candidates from "./pages/Candidates";
 
 const App = () => {
   return (
@@ -42,6 +43,7 @@ const App = () => {
           <Route element={<DashboardLayout />}>
             <Route path="/dashboard" element={<Dashboard />} />
             <Route path="/jobs" element={<Jobs />} />
+            <Route path="/candidates" element={<Candidates />} />
           </Route>
         </Route>
       </Routes>
