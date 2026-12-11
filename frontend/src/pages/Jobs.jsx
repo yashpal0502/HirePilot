@@ -7,10 +7,12 @@ import {
   Plus,
   RefreshCw,
   PencilIcon,
+  Trash2,
 } from "lucide-react";
 import toast from "react-hot-toast";
 import API from "../services/api";
 import JobForm from "../components/jobs/JobForm";
+import DeleteJobModal from "../components/jobs/DeleteJobModal";
 
 const Jobs = () => {
   const [jobs, setJobs] = useState([]);
@@ -19,6 +21,8 @@ const Jobs = () => {
   const [statusFilter, setStatusFilter] = useState("all");
   const [showJobForm, setShowJobForm] = useState(false);
   const [selectedJob, setSelectedJob] = useState(null);
+  const [jobToDelete, setJobToDelete] = useState(null);
+  const [deleting, setDeleting] = useState(false);
 
   // Fetch jobs from FastAPI
   const fetchJobs = async () => {
@@ -33,6 +37,30 @@ const Jobs = () => {
       toast.error(error.response?.data?.detail || "Unable to fetch jobs");
     } finally {
       setLoading(false);
+    }
+  };
+
+  const handleDeleteJob = async () => {
+    if (!jobToDelete) return;
+
+    try {
+      setDeleting(true);
+
+      await API.delete(`/api/jobs/${jobToDelete.id}`);
+
+      toast.success("Job deleted successfully!");
+
+      setJobToDelete(null);
+
+      await fetchJobs();
+    } catch (error) {
+      console.error("Job deletion failed:", error);
+
+      const message = error.response?.data?.detail;
+
+      toast.error(message || "Unable to delete this job. Please try again.");
+    } finally {
+      setDeleting(false);
     }
   };
 
@@ -226,13 +254,23 @@ const Jobs = () => {
                 {job.description}
               </p>
 
-              <button
-                onClick={() => setSelectedJob(job)}
-                className="inline-flex items-center gap-2 rounded-lg border border-indigo-200 mt-1 px-3 py-2 text-sm font-semibold text-indigo-600 transition hover:bg-indigo-50"
-              >
-                <PencilIcon size={15} />
-                Edit Job
-              </button>
+              <div className="flex gap-2">
+                <button
+                  onClick={() => setSelectedJob(job)}
+                  className="inline-flex items-center gap-2 rounded-lg border border-indigo-200 mt-1 px-3 py-2 text-sm font-semibold text-indigo-600 transition hover:bg-indigo-50"
+                >
+                  <PencilIcon size={15} />
+                  Edit Job
+                </button>
+
+                <button
+                  onClick={() => setJobToDelete(job)}
+                  className="inline-flex items-center gap-2 rounded-lg border border-red-200 mt-1 px-3 py-2 text-sm font-semibold text-red-600 transition hover:bg-red-50"
+                >
+                  <Trash2 size={15} />
+                  Delete
+                </button>
+              </div>
 
               <div className="mt-5 border-t border-slate-100 pt-4">
                 <p className="text-xs text-slate-400">
@@ -255,6 +293,15 @@ const Jobs = () => {
             setSelectedJob(null);
           }}
           onSuccess={fetchJobs}
+        />
+      )}
+
+      {jobToDelete && (
+        <DeleteJobModal
+          job={jobToDelete}
+          onClose={() => setJobToDelete(null)}
+          onConfirm={handleDeleteJob}
+          loading={deleting}
         />
       )}
     </div>
