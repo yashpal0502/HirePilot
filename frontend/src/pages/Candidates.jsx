@@ -1,11 +1,20 @@
 import { useEffect, useMemo, useState } from "react";
-import { Users, Search, RefreshCw, Mail, Phone, Briefcase } from "lucide-react";
+import {
+  Users,
+  Search,
+  RefreshCw,
+  Mail,
+  Phone,
+  Briefcase,
+  Plus,
+} from "lucide-react";
 import toast from "react-hot-toast";
 import API from "../services/api";
 import CandidatesStats from "../components/candidates/CandidatesStats";
 import CandidatesToolbar from "../components/candidates/CandidatesToolbar";
 import CandidatesTable from "../components/candidates/CandidatesTable";
 import CandidateDetails from "../components/candidates/CandidateDetails";
+import CandidateForm from "../components/candidates/CandidateForm";
 
 const Candidates = () => {
   const [candidates, setCandidates] = useState([]);
@@ -107,10 +116,13 @@ const Candidates = () => {
         </div>
 
         <button
-          onClick={() => toast("Candidate form is coming next.")}
+          onClick={() => {
+            setSelectedCandidate(null);
+            setShowForm(true);
+          }}
           className="inline-flex items-center justify-center gap-2 rounded-xl bg-indigo-600 px-5 py-3 text-sm font-semibold text-white shadow-lg shadow-indigo-200 transition hover:bg-indigo-700"
         >
-          <Users size={18} />
+          <Plus size={18} />
           Add Candidate
         </button>
       </div>
@@ -150,6 +162,17 @@ const Candidates = () => {
             setShowDetails(false);
             setSelectedCandidate(null);
           }}
+        />
+      )}
+
+      {showForm && (
+        <CandidateForm
+          candidate={selectedCandidate}
+          onClose={() => {
+            setShowForm(false);
+            setSelectedCandidate(null);
+          }}
+          onSuccess={fetchCandidates}
         />
       )}
     </div>
