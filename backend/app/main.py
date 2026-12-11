@@ -4,7 +4,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from app.core.config import settings
 from app.core.supabase import supabase
 from app.core.dependencies import get_current_user
-from app.api.routes import jobs
+from app.api.routes import jobs, candidates
 from app.api.routes.dashboard import router as dashboard_router
 
 app = FastAPI(
@@ -23,6 +23,7 @@ app.add_middleware(
 
 app.include_router(jobs.router)
 app.include_router(dashboard_router)
+app.include_router(candidates.router)
 
 
 @app.get("/")
