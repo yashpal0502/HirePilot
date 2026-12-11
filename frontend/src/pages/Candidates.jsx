@@ -67,6 +67,26 @@ const Candidates = () => {
     }
   };
 
+  const handleStageChange = async (candidate, newStage) => {
+    if (candidate.current_stage === newStage) return;
+
+    try {
+      await API.patch(`/api/candidates/${candidate.id}`, {
+        current_stage: newStage,
+      });
+
+      toast.success("Candidate stage updated");
+
+      await fetchCandidates();
+    } catch (error) {
+      console.error("Stage update error:", error);
+
+      toast.error(
+        error.response?.data?.detail || "Failed to update candidate stage",
+      );
+    }
+  };
+
   const handleView = (candidate) => {
     setSelectedCandidate(candidate);
     setShowDetails(true);
@@ -176,6 +196,7 @@ const Candidates = () => {
           onView={handleView}
           onEdit={handleEdit}
           onDelete={handleDelete}
+          onStageChange={handleStageChange}
         />
       )}
 

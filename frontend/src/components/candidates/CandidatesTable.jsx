@@ -21,7 +21,13 @@ const stageStyles = {
 const formatStage = (stage = "") =>
   stage.replaceAll("_", " ").replace(/\b\w/g, (c) => c.toUpperCase());
 
-const CandidatesTable = ({ candidates = [], onView, onEdit, onDelete }) => {
+const CandidatesTable = ({
+  candidates = [],
+  onView,
+  onEdit,
+  onDelete,
+  onStageChange,
+}) => {
   if (!candidates.length) {
     return (
       <div className="rounded-2xl border border-dashed border-slate-300 bg-white py-16 text-center">
@@ -48,7 +54,7 @@ const CandidatesTable = ({ candidates = [], onView, onEdit, onDelete }) => {
               <th className="px-6 py-4">Contact</th>
               <th className="px-6 py-4">Job</th>
               <th className="px-6 py-4">Experience</th>
-              <th className="px-6 py-4">Stage</th>
+              <th className="px-6 py-4 text-center">Stage</th>
               <th className="px-6 py-4 text-right">Actions</th>
             </tr>
           </thead>
@@ -109,15 +115,22 @@ const CandidatesTable = ({ candidates = [], onView, onEdit, onDelete }) => {
                 </td>
 
                 {/* Stage */}
-                <td className="px-6 py-5">
-                  <span
-                    className={`rounded-full px-3 py-1.5 text-xs font-semibold ${
-                      stageStyles[candidate.current_stage] ||
-                      "bg-slate-100 text-slate-600"
-                    }`}
+                <td className="px-6 py-4 text-center align-middle">
+                  <select
+                    value={candidate.current_stage}
+                    onChange={(e) => onStageChange(candidate, e.target.value)}
+                    className="rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs font-medium text-slate-700 outline-none transition focus:border-indigo-500 focus:ring-2 focus:ring-indigo-100"
                   >
-                    {formatStage(candidate.current_stage)}
-                  </span>
+                    <option value="applied">Applied</option>
+                    <option value="screening">Screening</option>
+                    <option value="interview">Interview</option>
+                    <option value="technical_interview">
+                      Technical Interview
+                    </option>
+                    <option value="hr_interview">HR Interview</option>
+                    <option value="selected">Selected</option>
+                    <option value="rejected">Rejected</option>
+                  </select>
                 </td>
 
                 {/* Actions */}
