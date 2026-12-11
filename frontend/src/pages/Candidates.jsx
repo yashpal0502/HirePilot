@@ -15,6 +15,7 @@ import CandidatesToolbar from "../components/candidates/CandidatesToolbar";
 import CandidatesTable from "../components/candidates/CandidatesTable";
 import CandidateDetails from "../components/candidates/CandidateDetails";
 import CandidateForm from "../components/candidates/CandidateForm";
+import DeleteCandidateModal from "../components/candidates/DeleteCandidateModal";
 
 const Candidates = () => {
   const [candidates, setCandidates] = useState([]);
@@ -26,6 +27,7 @@ const Candidates = () => {
   const [showDetails, setShowDetails] = useState(false);
   const [showForm, setShowForm] = useState(false);
   const [candidateToDelete, setCandidateToDelete] = useState(null);
+  const [deleting, setDeleting] = useState(false);
 
   // Fetch candidates from FastAPI
   const fetchCandidates = async () => {
@@ -40,6 +42,28 @@ const Candidates = () => {
       toast.error(error.response?.data?.detail || "Unable to fetch candidates");
     } finally {
       setLoading(false);
+    }
+  };
+
+  const handleDeleteCandidate = async () => {
+    if (!candidateToDelete) return;
+
+    try {
+      setDeleting(true);
+
+      await API.delete(`/api/candidates/${candidateToDelete.id}`);
+
+      toast.success("Candidate deleted successfully");
+
+      setCandidateToDelete(null);
+
+      await fetchCandidates();
+    } catch (error) {
+      console.error("Delete candidate error:", error);
+
+      toast.error(error.response?.data?.detail || "Failed to delete candidate");
+    } finally {
+      setDeleting(false);
     }
   };
 
@@ -175,6 +199,13 @@ const Candidates = () => {
           onSuccess={fetchCandidates}
         />
       )}
+
+      <DeleteCandidateModal
+        candidate={candidateToDelete}
+        onClose={() => setCandidateToDelete(null)}
+        onConfirm={handleDeleteCandidate}
+        loading={deleting}
+      />
     </div>
   );
 };
