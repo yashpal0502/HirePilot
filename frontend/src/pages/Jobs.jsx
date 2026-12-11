@@ -56,9 +56,16 @@ const Jobs = () => {
     } catch (error) {
       console.error("Job deletion failed:", error);
 
+      const status = error.response?.status;
       const message = error.response?.data?.detail;
 
-      toast.error(message || "Unable to delete this job. Please try again.");
+      if (status === 409) {
+        toast.error(message || "This job has associated candidates.");
+      } else if (status === 404) {
+        toast.error("Job not found. Refresh the page.");
+      } else {
+        toast.error(message || "Unable to delete this job.");
+      }
     } finally {
       setDeleting(false);
     }

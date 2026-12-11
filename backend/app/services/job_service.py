@@ -120,6 +120,23 @@ def delete_job(db, job_id: str, user_id: str):
         raise
 
     except Exception as error:
+        error_code = getattr(error, "code", None)
+        error_message = str(error).lower()
+
+        if (
+            error_code == "23503"
+            or "foreign key constraint" in error_message
+            or "violates foreign key" in error_message
+        ):
+            raise HTTPException(
+                status_code=409,
+                detail=(
+                    "This job cannot be deleted because candidates "
+                    "are associated with it. Remove or reassign the "
+                    "candidates before deleting this job."
+                ),
+            )
+
         raise HTTPException(
             status_code=500, detail=f"Job deletion failed: {str(error)}"
         )
