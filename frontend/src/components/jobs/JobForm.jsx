@@ -11,8 +11,21 @@ const initialForm = {
   status: "open",
 };
 
-const JobForm = ({ onClose, onSuccess }) => {
-  const [formData, setFormData] = useState(initialForm);
+const JobForm = ({ onClose, onSuccess, job = null }) => {
+  const isEditing = Boolean(job);
+
+  const [formData, setFormData] = useState(
+    job
+      ? {
+          title: job.title || "",
+          department: job.department || "",
+          location: job.location || "",
+          description: job.description || "",
+          status: job.status || "open",
+        }
+      : initialForm,
+  );
+
   const [loading, setLoading] = useState(false);
   const [errors, setErrors] = useState({});
 
@@ -34,7 +47,7 @@ const JobForm = ({ onClose, onSuccess }) => {
     const newErrors = {};
 
     if (formData.title.trim().length < 2) {
-      newErrors.title = "Job title must contain at least 2 characters.";
+      newErrors.title = "Title must contain at least 2 characters.";
     }
 
     if (!formData.department.trim()) {
@@ -46,7 +59,7 @@ const JobForm = ({ onClose, onSuccess }) => {
     }
 
     if (!formData.description.trim()) {
-      newErrors.description = "Job description is required.";
+      newErrors.description = "Description is required.";
     }
 
     setErrors(newErrors);
@@ -63,22 +76,27 @@ const JobForm = ({ onClose, onSuccess }) => {
       setLoading(true);
 
       const payload = {
-        ...formData,
         title: formData.title.trim(),
         department: formData.department.trim(),
         location: formData.location.trim(),
         description: formData.description.trim(),
+        status: formData.status,
       };
 
-      await API.post("/api/jobs/", payload);
+      if (isEditing) {
+        await API.patch(`/api/jobs/${job.id}`, payload);
+        toast.success("Job updated successfully!");
+      } else {
+        await API.post("/api/jobs/", payload);
+        toast.success("Job created successfully!");
+      }
 
-      toast.success("Job created successfully!");
-      onSuccess();
+      await onSuccess();
       onClose();
     } catch (error) {
-      console.error("Job creation failed:", error);
+      console.error("Job operation failed:", error);
 
-      toast.error(error.response?.data?.detail || "Failed to create job.");
+      toast.error(error.response?.data?.detail || "Something went wrong.");
     } finally {
       setLoading(false);
     }
@@ -90,14 +108,16 @@ const JobForm = ({ onClose, onSuccess }) => {
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/50 p-4 backdrop-blur-sm">
       <div className="max-h-[90vh] w-full max-w-2xl overflow-y-auto rounded-2xl bg-white shadow-2xl">
-        {/* Header */}
         <div className="sticky top-0 z-10 flex items-center justify-between border-b border-slate-100 bg-white px-6 py-5">
           <div>
             <h2 className="text-xl font-bold text-slate-900">
-              Create Job Opening
+              {isEditing ? "Edit Job Opening" : "Create Job Opening"}
             </h2>
+
             <p className="mt-1 text-sm text-slate-500">
-              Add the details of your new job opportunity.
+              {isEditing
+                ? "Update the details of this job opportunity."
+                : "Add the details of your new job opportunity."}
             </p>
           </div>
 
@@ -110,9 +130,7 @@ const JobForm = ({ onClose, onSuccess }) => {
           </button>
         </div>
 
-        {/* Form */}
         <form onSubmit={handleSubmit} className="space-y-5 p-6">
-          {/* Job Title */}
           <div>
             <label className="mb-2 block text-sm font-semibold text-slate-700">
               Job Title
@@ -138,7 +156,6 @@ const JobForm = ({ onClose, onSuccess }) => {
             )}
           </div>
 
-          {/* Department and Location */}
           <div className="grid gap-5 sm:grid-cols-2">
             <div>
               <label className="mb-2 block text-sm font-semibold text-slate-700">
@@ -191,7 +208,6 @@ const JobForm = ({ onClose, onSuccess }) => {
             </div>
           </div>
 
-          {/* Description */}
           <div>
             <label className="mb-2 block text-sm font-semibold text-slate-700">
               Job Description
@@ -218,7 +234,6 @@ const JobForm = ({ onClose, onSuccess }) => {
             )}
           </div>
 
-          {/* Status */}
           <div>
             <label className="mb-2 block text-sm font-semibold text-slate-700">
               Job Status
@@ -236,7 +251,6 @@ const JobForm = ({ onClose, onSuccess }) => {
             </select>
           </div>
 
-          {/* Actions */}
           <div className="flex flex-col-reverse gap-3 border-t border-slate-100 pt-5 sm:flex-row sm:justify-end">
             <button
               type="button"
@@ -251,7 +265,11 @@ const JobForm = ({ onClose, onSuccess }) => {
               disabled={loading}
               className="rounded-xl bg-indigo-600 px-6 py-3 text-sm font-semibold text-white shadow-lg shadow-indigo-200 transition hover:bg-indigo-700 disabled:cursor-not-allowed disabled:opacity-60"
             >
-              {loading ? "Creating..." : "Create Job"}
+              {loading
+                ? "Saving..."
+                : isEditing
+                  ? "Save Changes"
+                  : "Create Job"}
             </button>
           </div>
         </form>

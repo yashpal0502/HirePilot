@@ -1,7 +1,7 @@
 # Execute database operations
 
 from fastapi import HTTPException
-from app.schemas.job import JobCreate
+from app.schemas.job import JobCreate, JobUpdate
 
 
 def create_job(db, job_data: JobCreate, user_id: str):
@@ -69,7 +69,7 @@ def get_job_by_id(db, job_id: str, user_id: str):
         )
 
 
-def update_job(db, job_id: str, job_data: JobCreate, user_id: str):
+def update_job(db, job_id: str, job_data: JobUpdate, user_id: str):
     try:
         # Get only fields supplied by the recruiter
         update_data = job_data.model_dump(exclude_unset=True)

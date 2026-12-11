@@ -6,6 +6,7 @@ import {
   Search,
   Plus,
   RefreshCw,
+  PencilIcon,
 } from "lucide-react";
 import toast from "react-hot-toast";
 import API from "../services/api";
@@ -17,6 +18,7 @@ const Jobs = () => {
   const [search, setSearch] = useState("");
   const [statusFilter, setStatusFilter] = useState("all");
   const [showJobForm, setShowJobForm] = useState(false);
+  const [selectedJob, setSelectedJob] = useState(null);
 
   // Fetch jobs from FastAPI
   const fetchJobs = async () => {
@@ -224,6 +226,14 @@ const Jobs = () => {
                 {job.description}
               </p>
 
+              <button
+                onClick={() => setSelectedJob(job)}
+                className="inline-flex items-center gap-2 rounded-lg border border-indigo-200 mt-1 px-3 py-2 text-sm font-semibold text-indigo-600 transition hover:bg-indigo-50"
+              >
+                <PencilIcon size={15} />
+                Edit Job
+              </button>
+
               <div className="mt-5 border-t border-slate-100 pt-4">
                 <p className="text-xs text-slate-400">
                   Created{" "}
@@ -237,8 +247,15 @@ const Jobs = () => {
         </div>
       )}
 
-      {showJobForm && (
-        <JobForm onClose={() => setShowJobForm(false)} onSuccess={fetchJobs} />
+      {(showJobForm || selectedJob) && (
+        <JobForm
+          job={selectedJob}
+          onClose={() => {
+            setShowJobForm(false);
+            setSelectedJob(null);
+          }}
+          onSuccess={fetchJobs}
+        />
       )}
     </div>
   );
