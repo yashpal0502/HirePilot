@@ -3,6 +3,7 @@ import { Users, Search, RefreshCw, Mail, Phone, Briefcase } from "lucide-react";
 import toast from "react-hot-toast";
 import API from "../services/api";
 import CandidatesStats from "../components/candidates/CandidatesStats";
+import CandidatesToolbar from "../components/candidates/CandidatesToolbar";
 
 const Candidates = () => {
   const [candidates, setCandidates] = useState([]);
@@ -97,46 +98,13 @@ const Candidates = () => {
       <CandidatesStats candidates={candidates} />
 
       {/* Search and Filters */}
-      <div className="flex flex-col gap-3 sm:flex-row">
-        <div className="relative flex-1">
-          <Search
-            size={18}
-            className="absolute left-4 top-1/2 -translate-y-1/2 text-slate-400"
-          />
-
-          <input
-            type="text"
-            placeholder="Search by candidate name or email..."
-            value={search}
-            onChange={(e) => setSearch(e.target.value)}
-            className="w-full rounded-xl border border-slate-200 bg-white py-3 pl-11 pr-4 text-sm outline-none transition focus:border-indigo-400 focus:ring-4 focus:ring-indigo-50"
-          />
-        </div>
-
-        <select
-          value={stageFilter}
-          onChange={(e) => setStageFilter(e.target.value)}
-          className="rounded-xl border border-slate-200 bg-white px-4 py-3 text-sm text-slate-700 outline-none focus:border-indigo-400"
-        >
-          <option value="all">All Stages</option>
-
-          {stages.map((stage) => (
-            <option key={stage} value={stage}>
-              {stage
-                .replaceAll("_", " ")
-                .replace(/\b\w/g, (c) => c.toUpperCase())}
-            </option>
-          ))}
-        </select>
-
-        <button
-          onClick={fetchCandidates}
-          className="flex items-center justify-center gap-2 rounded-xl border border-slate-200 bg-white px-4 py-3 text-sm font-medium text-slate-600 transition hover:bg-slate-50"
-        >
-          <RefreshCw size={16} />
-          Refresh
-        </button>
-      </div>
+      <CandidatesToolbar
+        search={search}
+        setSearch={setSearch}
+        stageFilter={stageFilter}
+        setStageFilter={setStageFilter}
+        onRefresh={fetchCandidates}
+      />
 
       {/* Candidates List */}
       {loading ? (
