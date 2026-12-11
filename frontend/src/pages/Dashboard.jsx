@@ -3,14 +3,7 @@ import { motion, useReducedMotion } from "framer-motion";
 import { useAuth } from "../context/AuthContext";
 import DashboardStats from "../components/dashboard/DashboardStats";
 
-import {
-  Plus,
-  Upload,
-  Sparkles,
-  ArrowRight,
-  BriefcaseBusiness,
-  Users,
-} from "lucide-react";
+import { Plus, Upload, Sparkles, ArrowRight } from "lucide-react";
 import ActiveJobs from "../components/dashboard/ActiveJobs";
 import RecruitmentAnalytics from "../components/dashboard/RecruitmentAnalytics";
 
