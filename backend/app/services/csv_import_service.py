@@ -1,7 +1,8 @@
 from app.schemas.import_schema import CandidateImportItem
 
 
-def import_candidates(db, candidates: list[CandidateImportItem], job_id, user_id):
+def import_candidates(db, candidates, job_id, user_id):
+
     records = []
 
     for candidate in candidates:
@@ -15,6 +16,18 @@ def import_candidates(db, candidates: list[CandidateImportItem], job_id, user_id
     if not records:
         return []
 
-    response = db.table("candidates").insert(records).execute()
+    try:
+        response = db.table("candidates").insert(records).execute()
 
-    return response.data
+        return response.data
+
+    except Exception as error:
+        error_message = str(error).lower()
+
+        if (
+            "unique_candidate_email_per_recruiter" in error_message
+            or "duplicate key" in error_message
+        ):
+            raise ValueError("One or more candidates already exist.") from error
+
+        raise
