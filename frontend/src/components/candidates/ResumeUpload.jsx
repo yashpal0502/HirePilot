@@ -1,5 +1,5 @@
 import React, { useState } from "react";
-import { Upload, FileText, X, Loader2 } from "lucide-react";
+import { Upload, FileText, X, Loader2, Trash2 } from "lucide-react";
 import toast from "react-hot-toast";
 
 import { supabase } from "../../services/supabase";
@@ -78,6 +78,36 @@ const ResumeUpload = ({ onUploadSuccess, existingResume }) => {
     }
   };
 
+  const handleDeleteResume = async () => {
+    if (!existingResume) return;
+
+    const confirmed = window.confirm(
+      "Are you sure you want to delete this resume?",
+    );
+
+    if (!confirmed) return;
+
+    try {
+      setUploading(true);
+
+      const { error } = await supabase.storage
+        .from(BUCKET_NAME)
+        .remove([existingResume]);
+
+      if (error) throw error;
+
+      setFileName("");
+      onUploadSuccess(null);
+
+      toast.success("Resume deleted successfully");
+    } catch (error) {
+      console.error("Resume deletion error:", error);
+      toast.error(error.message || "Unable to delete resume");
+    } finally {
+      setUploading(false);
+    }
+  };
+
   return (
     <div className="space-y-3">
       <label className="block text-sm font-semibold text-slate-700">
@@ -118,19 +148,19 @@ const ResumeUpload = ({ onUploadSuccess, existingResume }) => {
             </span>
           </div>
 
-          {fileName && (
-            <button
-              type="button"
-              onClick={() => {
-                setFileName("");
-                onUploadSuccess(null);
-              }}
-              className="rounded-lg p-1 text-slate-400 hover:bg-red-50 hover:text-red-600"
-              title="Remove selected resume"
-            >
-              <X size={18} />
-            </button>
-          )}
+          <button
+            type="button"
+            onClick={handleDeleteResume}
+            disabled={uploading}
+            className="rounded-lg p-2 text-red-500 transition hover:bg-red-50 hover:text-red-700 disabled:opacity-50"
+            title="Delete resume"
+          >
+            {uploading ? (
+              <Loader2 size={18} className="animate-spin" />
+            ) : (
+              <Trash2 size={18} />
+            )}
+          </button>
         </div>
       )}
     </div>
