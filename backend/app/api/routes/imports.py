@@ -274,10 +274,11 @@ async def confirm_candidates_import(
 
     # Step 5: Insert valid candidates
     imported_candidates = []
+    import_errors = []
 
     if valid_candidates:
         try:
-            imported_candidates = import_candidates(
+            imported_candidates, import_errors = import_candidates(
                 db, valid_candidates, payload.job_id, user_id
             )
 
@@ -286,6 +287,9 @@ async def confirm_candidates_import(
 
     # Step 6: Calculate import summary
     imported_count = len(imported_candidates)
+
+    all_errors = errors + import_errors
+
     failed_count = len(payload.candidates) - imported_count
 
     return {
@@ -294,5 +298,5 @@ async def confirm_candidates_import(
         "imported_records": imported_count,
         "failed_records": failed_count,
         "imported_candidates": imported_candidates,
-        "errors": errors,
+        "errors": all_errors,
     }

@@ -1,33 +1,41 @@
-from app.schemas.import_schema import CandidateImportItem
-
-
 def import_candidates(db, candidates, job_id, user_id):
 
-    records = []
+    imported_candidates = []
+    errors = []
 
-    for candidate in candidates:
+    for index, candidate in enumerate(candidates):
+
         candidate_data = candidate.model_dump(mode="json")
 
         candidate_data["job_id"] = str(job_id)
         candidate_data["created_by"] = str(user_id)
 
-        records.append(candidate_data)
+        try:
+            response = db.table("candidates").insert(candidate_data).execute()
 
-    if not records:
-        return []
+            if response.data:
+                imported_candidates.extend(response.data)
+            else:
+                errors.append(
+                    {
+                        "record": index + 1,
+                        "email": candidate.email,
+                        "error": "Candidate could not be inserted.",
+                    }
+                )
 
-    try:
-        response = db.table("candidates").insert(records).execute()
+        except Exception as error:
 
-        return response.data
+            error_message = str(error).lower()
 
-    except Exception as error:
-        error_message = str(error).lower()
+            if "duplicate" in error_message or "unique" in error_message:
+                message = "Candidate with this email already exists."
 
-        if (
-            "unique_candidate_email_per_recruiter" in error_message
-            or "duplicate key" in error_message
-        ):
-            raise ValueError("One or more candidates already exist.") from error
+            else:
+                message = "Database insertion failed."
 
-        raise
+            errors.append(
+                {"record": index + 1, "email": candidate.email, "error": message}
+            )
+
+    return imported_candidates, errors
