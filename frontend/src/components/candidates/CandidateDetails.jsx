@@ -10,6 +10,7 @@ import {
   User,
   GraduationCap,
 } from "lucide-react";
+import ResumeViewer from "./ResumeViewer";
 
 const CandidateDetails = ({ candidate, onClose }) => {
   if (!candidate) return null;
@@ -200,7 +201,7 @@ const CandidateDetails = ({ candidate, onClose }) => {
           </section>
 
           {/* Resume */}
-          <section className="rounded-xl border border-slate-200 p-4">
+          <section className="flex items-center justify-between rounded-xl border border-slate-200 p-4">
             <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
               <div className="flex items-center gap-3">
                 <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-red-50 text-red-600">
@@ -217,21 +218,9 @@ const CandidateDetails = ({ candidate, onClose }) => {
                   </p>
                 </div>
               </div>
-
-              {candidate.resume_url ? (
-                <a
-                  href={candidate.resume_url}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="rounded-lg bg-indigo-600 px-4 py-2 text-center text-sm font-semibold text-white transition hover:bg-indigo-700"
-                >
-                  View Resume
-                </a>
-              ) : (
-                <span className="text-xs text-slate-400">
-                  No resume uploaded
-                </span>
-              )}
+            </div>
+            <div>
+              <ResumeViewer resumePath={candidate.resume_url} />
             </div>
           </section>
         </div>

@@ -4,15 +4,14 @@ import {
   User,
   Mail,
   Phone,
-  Briefcase,
   GraduationCap,
   Clock,
-  FileText,
   Plus,
   Trash2,
 } from "lucide-react";
 import toast from "react-hot-toast";
 import API from "../../services/api";
+import ResumeUpload from "./ResumeUpload";
 
 const initialForm = {
   job_id: "",
@@ -35,6 +34,8 @@ const CandidateForm = ({ candidate = null, onClose, onSuccess }) => {
   const [loading, setLoading] = useState(false);
   const [jobsLoading, setJobsLoading] = useState(true);
   const [errors, setErrors] = useState({});
+
+  const [resumeUrl, setResumeUrl] = useState(candidate?.resume_url || null);
 
   // Fetch available jobs
   useEffect(() => {
@@ -169,7 +170,7 @@ const CandidateForm = ({ candidate = null, onClose, onSuccess }) => {
           ? null
           : Number(formData.notice_period_days),
       current_stage: formData.current_stage,
-      resume_url: formData.resume_url.trim() || null,
+      resume_url: resumeUrl || null,
     };
 
     try {
@@ -484,8 +485,8 @@ const CandidateForm = ({ candidate = null, onClose, onSuccess }) => {
             </div>
           </section>
 
-          {/* Resume URL */}
-          <section>
+          {/* Resume */}
+          {/* <section>
             <label className="mb-2 block text-sm font-semibold text-slate-700">
               Resume URL
             </label>
@@ -510,7 +511,15 @@ const CandidateForm = ({ candidate = null, onClose, onSuccess }) => {
               We'll implement actual resume uploading using Supabase Storage
               later.
             </p>
-          </section>
+          </section> */}
+
+          <ResumeUpload
+            existingResume={resumeUrl}
+            onUploadSuccess={(filePath) => {
+              console.log("Uploaded resume path:", filePath);
+              setResumeUrl(filePath);
+            }}
+          />
 
           {/* Footer */}
           <div className="flex flex-col-reverse gap-3 border-t border-slate-100 pt-5 sm:flex-row sm:justify-end">
