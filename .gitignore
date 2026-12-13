@@ -26,3 +26,5 @@ Thumbs.db
 
 # Generated data
 chroma_db/
+
+data/
