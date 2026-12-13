@@ -51,3 +51,16 @@ def detect_database_duplicates(df, existing_emails):
     df["is_valid"] = df["is_valid"] & ~df["database_duplicate"]
 
     return df
+
+
+def get_existing_candidate_emails(db, user_id):
+
+    response = (
+        db.table("candidates").select("email").eq("created_by", str(user_id)).execute()
+    )
+
+    existing_emails = {
+        row["email"].strip().lower() for row in response.data if row.get("email")
+    }
+
+    return existing_emails
