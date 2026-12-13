@@ -14,6 +14,9 @@ from app.services.csv_duplicate_service import (
     get_existing_candidate_emails,
 )
 
+from app.services.csv_import_service import import_candidates
+from app.schemas.import_schema import CandidateImportRequest
+
 router = APIRouter(prefix="/api/imports", tags=["Candidate Import"])
 
 MAX_FILE_SIZE = 5 * 1024 * 1024
@@ -209,4 +212,87 @@ async def preview_candidates_csv(
         },
         "unexpected_columns": sorted(unexpected_columns),
         "records": records,
+    }
+
+
+@router.post("/confirm")
+async def confirm_candidates_import(
+    payload: CandidateImportRequest,
+    authorization: str = Header(...),
+    current_user=Depends(get_current_user),
+):
+
+    # Step 1: Authenticate recruiter
+    db, user_id = get_authenticated_db(authorization, current_user)
+
+    # Step 2: Verify selected job belongs to recruiter
+    job_response = (
+        db.table("jobs")
+        .select("id")
+        .eq("id", str(payload.job_id))
+        .eq("created_by", str(user_id))
+        .execute()
+    )
+
+    if not job_response.data:
+        raise HTTPException(status_code=404, detail="Job not found or access denied.")
+
+    # Step 3: Check existing candidate emails
+    existing_emails = get_existing_candidate_emails(db, user_id)
+
+    # Step 4: Check duplicates inside request
+    seen_emails = set()
+    valid_candidates = []
+    errors = []
+
+    for index, candidate in enumerate(payload.candidates):
+
+        email = candidate.email.strip().lower()
+
+        if email in existing_emails:
+            errors.append(
+                {
+                    "record": index + 1,
+                    "email": email,
+                    "error": "Candidate already exists in HirePilot.",
+                }
+            )
+            continue
+
+        if email in seen_emails:
+            errors.append(
+                {
+                    "record": index + 1,
+                    "email": email,
+                    "error": "Duplicate email in import request.",
+                }
+            )
+            continue
+
+        seen_emails.add(email)
+        valid_candidates.append(candidate)
+
+    # Step 5: Insert valid candidates
+    imported_candidates = []
+
+    if valid_candidates:
+        try:
+            imported_candidates = import_candidates(
+                db, valid_candidates, payload.job_id, user_id
+            )
+
+        except Exception:
+            raise HTTPException(status_code=500, detail="Unable to import candidates.")
+
+    # Step 6: Calculate import summary
+    imported_count = len(imported_candidates)
+    failed_count = len(payload.candidates) - imported_count
+
+    return {
+        "message": "Candidate import completed.",
+        "total_records": len(payload.candidates),
+        "imported_records": imported_count,
+        "failed_records": failed_count,
+        "imported_candidates": imported_candidates,
+        "errors": errors,
     }
