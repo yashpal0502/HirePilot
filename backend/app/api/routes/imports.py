@@ -1,7 +1,8 @@
-from fastapi import APIRouter, UploadFile, File, HTTPException, Depends, Header
+from fastapi import APIRouter, UploadFile, File, HTTPException, Depends, Header, Query
 from pathlib import Path
 import pandas as pd
 from io import BytesIO
+from uuid import UUID
 
 from app.core.dependencies import get_current_user
 from app.core.supabase import get_user_supabase
@@ -19,6 +20,10 @@ from app.schemas.import_schema import CandidateImportRequest
 
 # from app.services.import_batch_service import create_import_batch, update_import_batch
 from app.services.atomic_import_service import atomic_import_candidates
+from app.services.import_history_service import (
+    get_import_history,
+    get_import_batch_by_id,
+)
 
 router = APIRouter(prefix="/api/imports", tags=["Candidate Import"])
 
@@ -253,3 +258,35 @@ async def confirm_candidates_import(
         raise HTTPException(
             status_code=500, detail="Unable to complete candidate import."
         )
+
+
+@router.get("/history")
+async def fetch_import_history(
+    page: int = Query(1, ge=1),
+    page_size: int = Query(10, ge=1, le=100),
+    authorization: str = Header(...),
+    current_user=Depends(get_current_user),
+):
+
+    db, user_id = get_authenticated_db(authorization, current_user)
+
+    result = get_import_history(db=db, user_id=user_id, page=page, page_size=page_size)
+
+    return {"message": "Import history retrieved successfully.", **result}
+
+
+@router.get("/history/{batch_id}")
+async def fetch_import_batch(
+    batch_id: UUID,
+    authorization: str = Header(...),
+    current_user=Depends(get_current_user),
+):
+
+    db, user_id = get_authenticated_db(authorization, current_user)
+
+    batch = get_import_batch_by_id(db=db, batch_id=batch_id, user_id=user_id)
+
+    if not batch:
+        raise HTTPException(status_code=404, detail="Import batch not found.")
+
+    return {"message": "Import batch retrieved successfully.", "data": batch}
