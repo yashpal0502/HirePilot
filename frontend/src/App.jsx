@@ -11,6 +11,7 @@ import ResetPassword from "./pages/ResetPassword";
 import DashboardLayout from "./components/layout/DashboardLayout";
 import Jobs from "./pages/Jobs";
 import Candidates from "./pages/Candidates";
+import ImportCandidates from "./pages/ImportCandidates";
 
 const App = () => {
   return (
@@ -44,6 +45,7 @@ const App = () => {
             <Route path="/dashboard" element={<Dashboard />} />
             <Route path="/jobs" element={<Jobs />} />
             <Route path="/candidates" element={<Candidates />} />
+            <Route path="/import" element={<ImportCandidates />} />
           </Route>
         </Route>
       </Routes>
