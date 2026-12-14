@@ -8,6 +8,7 @@ import JobSelection from "../components/imports/JobSelection";
 import ImportConfirmation from "../components/imports/ImportConfirmation";
 
 import importService from "../services/importService";
+import ImportHistory from "../components/imports/ImportHistory";
 
 const ImportCandidates = () => {
   const [previewData, setPreviewData] = useState(null);
@@ -185,6 +186,11 @@ const ImportCandidates = () => {
           )}
         </div>
       )}
+
+      {/* Import History */}
+      <div className="pt-4">
+        <ImportHistory />
+      </div>
     </div>
   );
 };
