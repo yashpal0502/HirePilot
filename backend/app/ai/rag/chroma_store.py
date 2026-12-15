@@ -1,5 +1,6 @@
 import os
 import hashlib
+from pathlib import Path
 
 from dotenv import load_dotenv
 from langchain_chroma import Chroma
@@ -8,12 +9,15 @@ from app.ai.rag.embedding_service import EmbeddingService
 
 load_dotenv()
 
+BACKEND_DIR = Path(__file__).resolve().parents[3]
+PROJECT_ROOT = BACKEND_DIR.parent
+
 
 class ChromaVectorStore:
 
     def __init__(self):
 
-        self.persist_directory = os.getenv("CHROMA_PERSIST_DIRECTORY", "./chroma_db")
+        self.persist_directory = str((PROJECT_ROOT / "chroma_db").resolve())
 
         self.collection_name = os.getenv(
             "CHROMA_COLLECTION_NAME", "hirepilot_hr_policies"
@@ -28,6 +32,16 @@ class ChromaVectorStore:
             embedding_function=self.embedding_service.embeddings,
             persist_directory=self.persist_directory,
         )
+
+    def get_collection_info(self):
+
+        collection = self.vector_store._collection
+
+        return {
+            "collection_name": collection.name,
+            "total_documents": collection.count(),
+            "persist_directory": self.persist_directory,
+        }
 
     def add_documents(self, documents):
 
