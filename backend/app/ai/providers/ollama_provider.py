@@ -2,7 +2,7 @@ import os
 
 from dotenv import load_dotenv
 from langchain_ollama import ChatOllama
-from langchain_core.prompts import ChatPromptTemplate
+from langchain_core.messages import SystemMessage, HumanMessage
 
 from app.ai.providers.base import BaseLLMProvider
 
@@ -18,19 +18,13 @@ class OllamaProvider(BaseLLMProvider):
         self.base_url = os.getenv("OLLAMA_BASE_URL", "http://localhost:11434")
 
         self.llm = ChatOllama(
-            model=self.model_name, base_url=self.base_url, temperature=0.3
+            model=self.model_name, base_url=self.base_url, temperature=0.1
         )
 
-    async def generate_response(
-        self, prompt: str, system_prompt: str = "You are a helpful AI assistant."
-    ) -> str:
+    async def generate_response(self, prompt: str, system_prompt: str) -> str:
 
-        chat_prompt = ChatPromptTemplate.from_messages(
-            [("system", system_prompt), ("human", "{question}")]
-        )
+        messages = [SystemMessage(content=system_prompt), HumanMessage(content=prompt)]
 
-        chain = chat_prompt | self.llm
-
-        response = await chain.ainvoke({"question": prompt})
+        response = await self.llm.ainvoke(messages)
 
         return response.content
