@@ -41,6 +41,8 @@ class ChromaVectorStore:
             "collection_name": collection.name,
             "total_documents": collection.count(),
             "persist_directory": self.persist_directory,
+            "collection_metadata": collection.metadata,
+            "collection_configuration": collection.configuration,
         }
 
     def add_documents(self, documents):
