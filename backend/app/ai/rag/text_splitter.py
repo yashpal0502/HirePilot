@@ -9,6 +9,7 @@ class TextSplitterService:
             chunk_size=chunk_size,
             chunk_overlap=chunk_overlap,
             length_function=len,
+            add_start_index=True,  # lets chunks be re-read in page order
             separators=["\n\n", "\n", " ", ""],
         )
 

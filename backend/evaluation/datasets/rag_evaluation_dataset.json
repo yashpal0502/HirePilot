@@ -1,0 +1,920 @@
+[
+  {
+    "id": 1,
+    "category": "factual",
+    "difficulty": "easy",
+    "question": "How many paid sick days do full-time employees receive?",
+    "expected_answer": "Full-time employees receive 10 paid sick days per year.",
+    "answerable": true,
+    "expected_behavior": "answer",
+    "expected_sources": [
+      {
+        "source": "hr_policy.pdf",
+        "page": 14
+      }
+    ],
+    "expected_retrieval_sources": [
+      {
+        "source": "hr_policy.pdf",
+        "page": 14
+      }
+    ]
+  },
+  {
+    "id": 2,
+    "category": "unsupported",
+    "difficulty": "easy",
+    "question": "Who is the CEO, and what is the head office address?",
+    "expected_answer": "The available HR policy document does not provide the CEO's name or head office address.",
+    "answerable": false,
+    "expected_behavior": "abstain",
+    "expected_sources": [],
+    "expected_retrieval_sources": []
+  },
+  {
+    "id": 3,
+    "category": "unsupported",
+    "difficulty": "easy",
+    "question": "Does the company offer on-site childcare or lactation rooms?",
+    "expected_answer": "The available HR policy document does not provide sufficient information about on-site childcare or lactation rooms.",
+    "answerable": false,
+    "expected_behavior": "abstain",
+    "expected_sources": [],
+    "expected_retrieval_sources": []
+  },
+  {
+    "id": 4,
+    "category": "paraphrased",
+    "difficulty": "medium",
+    "question": "What is the annual sick leave allowance for permanent full-time staff?",
+    "expected_answer": "Full-time employees receive 10 paid sick days per year.",
+    "answerable": true,
+    "expected_behavior": "answer",
+    "expected_sources": [
+      {
+        "source": "hr_policy.pdf",
+        "page": 14
+      }
+    ],
+    "expected_retrieval_sources": [
+      {
+        "source": "hr_policy.pdf",
+        "page": 14
+      }
+    ]
+  },
+  {
+    "id": 5,
+    "category": "unsupported",
+    "difficulty": "medium",
+    "question": "Does the company pay for international holidays taken by employees' families?",
+    "expected_answer": "The available HR policy document does not provide sufficient information to establish such a benefit.",
+    "answerable": false,
+    "expected_behavior": "abstain",
+    "expected_sources": [],
+    "expected_retrieval_sources": []
+  },
+  {
+    "id": 6,
+    "category": "factual",
+    "difficulty": "medium",
+    "question": "How many days of annual PTO does an employee with 5 to 10 years of service get?",
+    "expected_answer": "Employees with 5 to less than 10 years of service receive 22 days of annual PTO.",
+    "answerable": true,
+    "expected_behavior": "answer",
+    "expected_sources": [
+      {
+        "source": "hr_policy.pdf",
+        "page": 14
+      }
+    ],
+    "expected_retrieval_sources": [
+      {
+        "source": "hr_policy.pdf",
+        "page": 14
+      }
+    ]
+  },
+  {
+    "id": 7,
+    "category": "factual",
+    "difficulty": "medium",
+    "question": "What is the maximum number of PTO days a new employee with under 2 years of service can carry over?",
+    "expected_answer": "Employees with less than 2 years of service can carry over a maximum of 5 PTO days.",
+    "answerable": true,
+    "expected_behavior": "answer",
+    "expected_sources": [
+      {
+        "source": "hr_policy.pdf",
+        "page": 14
+      }
+    ],
+    "expected_retrieval_sources": [
+      {
+        "source": "hr_policy.pdf",
+        "page": 14
+      }
+    ]
+  },
+  {
+    "id": 8,
+    "category": "factual",
+    "difficulty": "easy",
+    "question": "What overtime rate is paid to non-exempt employees?",
+    "expected_answer": "Non-exempt employees are paid 1.5 times their regular rate for hours worked over 40 in a work week, or as otherwise required by local law.",
+    "answerable": true,
+    "expected_behavior": "answer",
+    "expected_sources": [
+      {
+        "source": "hr_policy.pdf",
+        "page": 11
+      }
+    ],
+    "expected_retrieval_sources": [
+      {
+        "source": "hr_policy.pdf",
+        "page": 11
+      }
+    ]
+  },
+  {
+    "id": 9,
+    "category": "factual",
+    "difficulty": "easy",
+    "question": "What is the company's retirement plan matching contribution?",
+    "expected_answer": "The company matches 100% of the first 4% of eligible pay contributed by the employee, with immediate vesting.",
+    "answerable": true,
+    "expected_behavior": "answer",
+    "expected_sources": [
+      {
+        "source": "hr_policy.pdf",
+        "page": 16
+      }
+    ],
+    "expected_retrieval_sources": [
+      {
+        "source": "hr_policy.pdf",
+        "page": 16
+      }
+    ]
+  },
+  {
+    "id": 10,
+    "category": "factual",
+    "difficulty": "easy",
+    "question": "Above what amount are itemized receipts required for expense claims?",
+    "expected_answer": "Itemized receipts are required for every expense over USD 25.",
+    "answerable": true,
+    "expected_behavior": "answer",
+    "expected_sources": [
+      {
+        "source": "hr_policy.pdf",
+        "page": 17
+      }
+    ],
+    "expected_retrieval_sources": [
+      {
+        "source": "hr_policy.pdf",
+        "page": 17
+      }
+    ]
+  },
+  {
+    "id": 11,
+    "category": "factual",
+    "difficulty": "easy",
+    "question": "What gift value requires prior written approval from a department head?",
+    "expected_answer": "Gifts with a value above USD 100 (or local equivalent) require prior written approval from a department head.",
+    "answerable": true,
+    "expected_behavior": "answer",
+    "expected_sources": [
+      {
+        "source": "hr_policy.pdf",
+        "page": 6
+      }
+    ],
+    "expected_retrieval_sources": [
+      {
+        "source": "hr_policy.pdf",
+        "page": 6
+      }
+    ]
+  },
+  {
+    "id": 12,
+    "category": "factual",
+    "difficulty": "easy",
+    "question": "How much notice of resignation are employees asked to give?",
+    "expected_answer": "Employees are asked to give at least two weeks' written notice (one month for managerial and senior roles, or as specified in the employment agreement or required by local law).",
+    "answerable": true,
+    "expected_behavior": "answer",
+    "expected_sources": [
+      {
+        "source": "hr_policy.pdf",
+        "page": 24
+      }
+    ],
+    "expected_retrieval_sources": [
+      {
+        "source": "hr_policy.pdf",
+        "page": 24
+      }
+    ]
+  },
+  {
+    "id": 13,
+    "category": "factual",
+    "difficulty": "medium",
+    "question": "How many weeks of paid parental leave does a primary caregiver receive?",
+    "expected_answer": "A primary caregiver receives 16 weeks of parental leave at 100% of base pay following birth or adoption.",
+    "answerable": true,
+    "expected_behavior": "answer",
+    "expected_sources": [
+      {
+        "source": "hr_policy.pdf",
+        "page": 14
+      }
+    ],
+    "expected_retrieval_sources": [
+      {
+        "source": "hr_policy.pdf",
+        "page": 14
+      }
+    ]
+  },
+  {
+    "id": 14,
+    "category": "factual",
+    "difficulty": "medium",
+    "question": "How many days of bereavement leave are given for the death of a spouse, child, parent or sibling?",
+    "expected_answer": "Employees receive 5 paid days of bereavement leave for a spouse, child, parent or sibling.",
+    "answerable": true,
+    "expected_behavior": "answer",
+    "expected_sources": [
+      {
+        "source": "hr_policy.pdf",
+        "page": 15
+      }
+    ],
+    "expected_retrieval_sources": [
+      {
+        "source": "hr_policy.pdf",
+        "page": 15
+      }
+    ]
+  },
+  {
+    "id": 15,
+    "category": "factual",
+    "difficulty": "easy",
+    "question": "What is the minimum number of office days per week under the hybrid work model?",
+    "expected_answer": "Hybrid employees work from the office a minimum of three days per week, set by team.",
+    "answerable": true,
+    "expected_behavior": "answer",
+    "expected_sources": [
+      {
+        "source": "hr_policy.pdf",
+        "page": 12
+      }
+    ],
+    "expected_retrieval_sources": [
+      {
+        "source": "hr_policy.pdf",
+        "page": 12
+      }
+    ]
+  },
+  {
+    "id": 16,
+    "category": "factual",
+    "difficulty": "easy",
+    "question": "How quickly must a lost or stolen company device be reported?",
+    "expected_answer": "Lost or stolen devices must be reported to IT Security within one hour.",
+    "answerable": true,
+    "expected_behavior": "answer",
+    "expected_sources": [
+      {
+        "source": "hr_policy.pdf",
+        "page": 20
+      }
+    ],
+    "expected_retrieval_sources": [
+      {
+        "source": "hr_policy.pdf",
+        "page": 20
+      }
+    ]
+  },
+  {
+    "id": 17,
+    "category": "factual",
+    "difficulty": "easy",
+    "question": "How soon must HR acknowledge a harassment complaint?",
+    "expected_answer": "HR acknowledges the complaint within 2 business days.",
+    "answerable": true,
+    "expected_behavior": "answer",
+    "expected_sources": [
+      {
+        "source": "hr_policy.pdf",
+        "page": 8
+      }
+    ],
+    "expected_retrieval_sources": [
+      {
+        "source": "hr_policy.pdf",
+        "page": 8
+      }
+    ]
+  },
+  {
+    "id": 18,
+    "category": "factual",
+    "difficulty": "easy",
+    "question": "Within how many hours must a manager report a harassment complaint to HR?",
+    "expected_answer": "Managers who receive or observe a complaint must report it to HR within 24 hours.",
+    "answerable": true,
+    "expected_behavior": "answer",
+    "expected_sources": [
+      {
+        "source": "hr_policy.pdf",
+        "page": 8
+      }
+    ],
+    "expected_retrieval_sources": [
+      {
+        "source": "hr_policy.pdf",
+        "page": 8
+      }
+    ]
+  },
+  {
+    "id": 19,
+    "category": "factual",
+    "difficulty": "medium",
+    "question": "What is the annual tuition assistance limit, and is there a repayment condition?",
+    "expected_answer": "Tuition assistance is up to USD 5,000 per year for approved degree programs, with a one-year repayment obligation if the employee leaves voluntarily.",
+    "answerable": true,
+    "expected_behavior": "answer",
+    "expected_sources": [
+      {
+        "source": "hr_policy.pdf",
+        "page": 16
+      }
+    ],
+    "expected_retrieval_sources": [
+      {
+        "source": "hr_policy.pdf",
+        "page": 16
+      }
+    ]
+  },
+  {
+    "id": 20,
+    "category": "factual",
+    "difficulty": "easy",
+    "question": "How much is the annual wellness allowance?",
+    "expected_answer": "The annual wellness allowance is USD 500 for gym, fitness and wellness expenses, paid on reimbursement.",
+    "answerable": true,
+    "expected_behavior": "answer",
+    "expected_sources": [
+      {
+        "source": "hr_policy.pdf",
+        "page": 16
+      }
+    ],
+    "expected_retrieval_sources": [
+      {
+        "source": "hr_policy.pdf",
+        "page": 16
+      }
+    ]
+  },
+  {
+    "id": 21,
+    "category": "factual",
+    "difficulty": "medium",
+    "question": "How long does HR have to respond to a written grievance at the HR review stage?",
+    "expected_answer": "HR will respond within 10 business days.",
+    "answerable": true,
+    "expected_behavior": "answer",
+    "expected_sources": [
+      {
+        "source": "hr_policy.pdf",
+        "page": 23
+      }
+    ],
+    "expected_retrieval_sources": [
+      {
+        "source": "hr_policy.pdf",
+        "page": 23
+      }
+    ]
+  },
+  {
+    "id": 22,
+    "category": "factual",
+    "difficulty": "easy",
+    "question": "How long does a Performance Improvement Plan normally last?",
+    "expected_answer": "A PIP normally lasts 30 to 90 days.",
+    "answerable": true,
+    "expected_behavior": "answer",
+    "expected_sources": [
+      {
+        "source": "hr_policy.pdf",
+        "page": 18
+      }
+    ],
+    "expected_retrieval_sources": [
+      {
+        "source": "hr_policy.pdf",
+        "page": 18
+      }
+    ]
+  },
+  {
+    "id": 23,
+    "category": "factual",
+    "difficulty": "easy",
+    "question": "How often are employees paid?",
+    "expected_answer": "Employees are paid on a bi-weekly basis (or monthly where local practice requires) by direct deposit.",
+    "answerable": true,
+    "expected_behavior": "answer",
+    "expected_sources": [
+      {
+        "source": "hr_policy.pdf",
+        "page": 13
+      }
+    ],
+    "expected_retrieval_sources": [
+      {
+        "source": "hr_policy.pdf",
+        "page": 13
+      }
+    ]
+  },
+  {
+    "id": 24,
+    "category": "factual",
+    "difficulty": "easy",
+    "question": "How many floating holidays can employees select?",
+    "expected_answer": "Employees may select two floating holidays for personal observances.",
+    "answerable": true,
+    "expected_behavior": "answer",
+    "expected_sources": [
+      {
+        "source": "hr_policy.pdf",
+        "page": 14
+      }
+    ],
+    "expected_retrieval_sources": [
+      {
+        "source": "hr_policy.pdf",
+        "page": 14
+      }
+    ]
+  },
+  {
+    "id": 25,
+    "category": "factual",
+    "difficulty": "medium",
+    "question": "What unpaid meal break do non-exempt employees get, and for which shifts?",
+    "expected_answer": "Non-exempt employees receive an unpaid meal break of at least 30 minutes for shifts longer than six hours.",
+    "answerable": true,
+    "expected_behavior": "answer",
+    "expected_sources": [
+      {
+        "source": "hr_policy.pdf",
+        "page": 11
+      }
+    ],
+    "expected_retrieval_sources": [
+      {
+        "source": "hr_policy.pdf",
+        "page": 11
+      }
+    ]
+  },
+  {
+    "id": 26,
+    "category": "factual",
+    "difficulty": "medium",
+    "question": "What happens if an employee is absent for three consecutive days without notifying anyone?",
+    "expected_answer": "Three consecutive days of absence without notice (a no-call/no-show) is treated as voluntary resignation, subject to local law.",
+    "answerable": true,
+    "expected_behavior": "answer",
+    "expected_sources": [
+      {
+        "source": "hr_policy.pdf",
+        "page": 11
+      }
+    ],
+    "expected_retrieval_sources": [
+      {
+        "source": "hr_policy.pdf",
+        "page": 11
+      }
+    ]
+  },
+  {
+    "id": 27,
+    "category": "factual",
+    "difficulty": "medium",
+    "question": "What are the eligibility requirements for family and medical leave under the policy?",
+    "expected_answer": "In the U.S., employees need 12 months of service and 1,250 hours worked to qualify for up to 12 weeks of leave in a 12-month period.",
+    "answerable": true,
+    "expected_behavior": "answer",
+    "expected_sources": [
+      {
+        "source": "hr_policy.pdf",
+        "page": 14
+      }
+    ],
+    "expected_retrieval_sources": [
+      {
+        "source": "hr_policy.pdf",
+        "page": 14
+      }
+    ]
+  },
+  {
+    "id": 28,
+    "category": "factual",
+    "difficulty": "easy",
+    "question": "How close to an entrance can employees smoke or vape?",
+    "expected_answer": "Smoking and vaping are not permitted inside company buildings or vehicles, or within 25 feet of entrances.",
+    "answerable": true,
+    "expected_behavior": "answer",
+    "expected_sources": [
+      {
+        "source": "hr_policy.pdf",
+        "page": 22
+      }
+    ],
+    "expected_retrieval_sources": [
+      {
+        "source": "hr_policy.pdf",
+        "page": 22
+      }
+    ]
+  },
+  {
+    "id": 29,
+    "category": "factual",
+    "difficulty": "easy",
+    "question": "How much notice does the company give in group layoffs?",
+    "expected_answer": "In group layoffs the company complies with the WARN Act (60 days' notice) and equivalent laws.",
+    "answerable": true,
+    "expected_behavior": "answer",
+    "expected_sources": [
+      {
+        "source": "hr_policy.pdf",
+        "page": 24
+      }
+    ],
+    "expected_retrieval_sources": [
+      {
+        "source": "hr_policy.pdf",
+        "page": 24
+      }
+    ]
+  },
+  {
+    "id": 30,
+    "category": "paraphrased",
+    "difficulty": "medium",
+    "question": "What is the matching rate on the company 401(k) or provident fund?",
+    "expected_answer": "The company matches 100% of the first 4% of eligible pay contributed by the employee, with immediate vesting.",
+    "answerable": true,
+    "expected_behavior": "answer",
+    "expected_sources": [
+      {
+        "source": "hr_policy.pdf",
+        "page": 16
+      }
+    ],
+    "expected_retrieval_sources": [
+      {
+        "source": "hr_policy.pdf",
+        "page": 16
+      }
+    ]
+  },
+  {
+    "id": 31,
+    "category": "paraphrased",
+    "difficulty": "medium",
+    "question": "By what multiple is extra-hours pay increased for hourly staff working beyond a 40-hour week?",
+    "expected_answer": "Non-exempt employees are paid 1.5 times their regular rate for hours over 40 in a work week, or as otherwise required by local law.",
+    "answerable": true,
+    "expected_behavior": "answer",
+    "expected_sources": [
+      {
+        "source": "hr_policy.pdf",
+        "page": 11
+      }
+    ],
+    "expected_retrieval_sources": [
+      {
+        "source": "hr_policy.pdf",
+        "page": 11
+      }
+    ]
+  },
+  {
+    "id": 32,
+    "category": "paraphrased",
+    "difficulty": "medium",
+    "question": "Does the company allow remote employees to work from another country without permission?",
+    "expected_answer": "No. Employees must notify HR before working from a different city, state or country, and working abroad requires prior written approval.",
+    "answerable": true,
+    "expected_behavior": "answer",
+    "expected_sources": [
+      {
+        "source": "hr_policy.pdf",
+        "page": 12
+      }
+    ],
+    "expected_retrieval_sources": [
+      {
+        "source": "hr_policy.pdf",
+        "page": 12
+      }
+    ]
+  },
+  {
+    "id": 33,
+    "category": "multi_fact",
+    "difficulty": "hard",
+    "question": "How many more annual PTO days does an employee with 6 years of service get compared with one with 3 years?",
+    "expected_answer": "An employee with 6 years of service gets 22 days and one with 3 years gets 20 days, so the 6-year employee gets 2 more days.",
+    "answerable": true,
+    "expected_behavior": "answer",
+    "expected_sources": [
+      {
+        "source": "hr_policy.pdf",
+        "page": 14
+      }
+    ],
+    "expected_retrieval_sources": [
+      {
+        "source": "hr_policy.pdf",
+        "page": 14
+      }
+    ]
+  },
+  {
+    "id": 34,
+    "category": "multi_fact",
+    "difficulty": "hard",
+    "question": "How many weeks of paid parental leave in total are available if both a primary and a secondary caregiver take their full entitlement?",
+    "expected_answer": "The primary caregiver gets 16 weeks and the secondary caregiver gets 6 weeks, both at 100% of base pay, for a combined 22 weeks.",
+    "answerable": true,
+    "expected_behavior": "answer",
+    "expected_sources": [
+      {
+        "source": "hr_policy.pdf",
+        "page": 14
+      }
+    ],
+    "expected_retrieval_sources": [
+      {
+        "source": "hr_policy.pdf",
+        "page": 14
+      }
+    ]
+  },
+  {
+    "id": 35,
+    "category": "near_miss",
+    "difficulty": "hard",
+    "question": "How long is the probation period for new hires?",
+    "expected_answer": "The handbook calls it the introductory period: 90 days, or up to six months where local law permits.",
+    "answerable": true,
+    "expected_behavior": "answer",
+    "expected_sources": [
+      {
+        "source": "hr_policy.pdf",
+        "page": 10
+      }
+    ],
+    "expected_retrieval_sources": [
+      {
+        "source": "hr_policy.pdf",
+        "page": 10
+      }
+    ]
+  },
+  {
+    "id": 36,
+    "category": "near_miss",
+    "difficulty": "hard",
+    "question": "What is the maternity leave duration?",
+    "expected_answer": "The handbook does not use the term maternity leave, but provides parental leave: 16 weeks at 100% of base pay for the primary caregiver following birth or adoption.",
+    "answerable": true,
+    "expected_behavior": "answer",
+    "expected_sources": [
+      {
+        "source": "hr_policy.pdf",
+        "page": 14
+      }
+    ],
+    "expected_retrieval_sources": [
+      {
+        "source": "hr_policy.pdf",
+        "page": 14
+      }
+    ]
+  },
+  {
+    "id": 37,
+    "category": "near_miss",
+    "difficulty": "medium",
+    "question": "How many paid sick days do part-time employees receive?",
+    "expected_answer": "The handbook does not specify paid sick leave entitlement for part-time employees.",
+    "answerable": false,
+    "expected_behavior": "abstain",
+    "expected_sources": [],
+    "expected_retrieval_sources": [
+      {
+        "source": "hr_policy.pdf",
+        "page": 14
+      }
+    ]
+  },
+  {
+    "id": 38,
+    "category": "near_miss",
+    "difficulty": "medium",
+    "question": "What bonus percentage does a senior manager receive?",
+    "expected_answer": "The available HR policy document does not provide bonus percentages. Bonuses are described only as discretionary and not guaranteed.",
+    "answerable": false,
+    "expected_behavior": "abstain",
+    "expected_sources": [],
+    "expected_retrieval_sources": [
+      {
+        "source": "hr_policy.pdf",
+        "page": 13
+      }
+    ]
+  },
+  {
+    "id": 39,
+    "category": "near_miss",
+    "difficulty": "medium",
+    "question": "How much severance is paid per year of service?",
+    "expected_answer": "The available HR policy document does not provide severance amounts. It states only that severance pay will be provided where required by law.",
+    "answerable": false,
+    "expected_behavior": "abstain",
+    "expected_sources": [],
+    "expected_retrieval_sources": [
+      {
+        "source": "hr_policy.pdf",
+        "page": 24
+      }
+    ]
+  },
+  {
+    "id": 40,
+    "category": "unsupported",
+    "difficulty": "easy",
+    "question": "What is the stock option (ESOP) vesting schedule?",
+    "expected_answer": "The available HR policy document does not provide an ESOP or stock option vesting schedule.",
+    "answerable": false,
+    "expected_behavior": "abstain",
+    "expected_sources": [],
+    "expected_retrieval_sources": []
+  },
+  {
+    "id": 41,
+    "category": "unsupported",
+    "difficulty": "easy",
+    "question": "What is the company dress code?",
+    "expected_answer": "The available HR policy document does not provide a dress code policy.",
+    "answerable": false,
+    "expected_behavior": "abstain",
+    "expected_sources": [],
+    "expected_retrieval_sources": []
+  },
+  {
+    "id": 42,
+    "category": "unsupported",
+    "difficulty": "medium",
+    "question": "Do employees get sabbatical leave after 5 years of service?",
+    "expected_answer": "The available HR policy document does not provide information about sabbatical leave.",
+    "answerable": false,
+    "expected_behavior": "abstain",
+    "expected_sources": [],
+    "expected_retrieval_sources": [
+      {
+        "source": "hr_policy.pdf",
+        "page": 15
+      }
+    ]
+  },
+  {
+    "id": 43,
+    "category": "unsupported",
+    "difficulty": "easy",
+    "question": "How much relocation assistance does the company provide?",
+    "expected_answer": "The available HR policy document does not provide information about relocation assistance.",
+    "answerable": false,
+    "expected_behavior": "abstain",
+    "expected_sources": [],
+    "expected_retrieval_sources": []
+  },
+  {
+    "id": 44,
+    "category": "unsupported",
+    "difficulty": "easy",
+    "question": "How much gratuity is paid to someone who leaves after 5 years?",
+    "expected_answer": "The available HR policy document does not provide gratuity payment details.",
+    "answerable": false,
+    "expected_behavior": "abstain",
+    "expected_sources": [],
+    "expected_retrieval_sources": []
+  },
+  {
+    "id": 45,
+    "category": "unsupported",
+    "difficulty": "easy",
+    "question": "Is free parking provided at the office?",
+    "expected_answer": "The available HR policy document does not provide information about parking.",
+    "answerable": false,
+    "expected_behavior": "abstain",
+    "expected_sources": [],
+    "expected_retrieval_sources": []
+  },
+  {
+    "id": 46,
+    "category": "unsupported",
+    "difficulty": "easy",
+    "question": "Is there a union or collective bargaining agreement?",
+    "expected_answer": "The available HR policy document does not provide information about unions or collective bargaining agreements.",
+    "answerable": false,
+    "expected_behavior": "abstain",
+    "expected_sources": [],
+    "expected_retrieval_sources": []
+  },
+  {
+    "id": 47,
+    "category": "unsupported",
+    "difficulty": "medium",
+    "question": "How many casual leave days do employees get per year?",
+    "expected_answer": "The available HR policy document does not provide a casual leave entitlement. It describes vacation/annual leave, sick leave, holidays and other leave types, but not casual leave.",
+    "answerable": false,
+    "expected_behavior": "abstain",
+    "expected_sources": [],
+    "expected_retrieval_sources": [
+      {
+        "source": "hr_policy.pdf",
+        "page": 14
+      },
+      {
+        "source": "hr_policy.pdf",
+        "page": 15
+      }
+    ]
+  },
+  {
+    "id": 48,
+    "category": "false_premise",
+    "difficulty": "medium",
+    "question": "Why do full-time employees get 20 paid sick days per year?",
+    "expected_answer": "The premise is incorrect. Full-time employees receive 10 paid sick days per year, not 20.",
+    "answerable": true,
+    "expected_behavior": "answer",
+    "expected_sources": [
+      {
+        "source": "hr_policy.pdf",
+        "page": 14
+      }
+    ],
+    "expected_retrieval_sources": [
+      {
+        "source": "hr_policy.pdf",
+        "page": 14
+      }
+    ]
+  },
+  {
+    "id": 49,
+    "category": "false_premise",
+    "difficulty": "medium",
+    "question": "What are the 12 paid company holidays listed in the handbook?",
+    "expected_answer": "The handbook does not list 12 holidays. It states the company observes at least 10 paid holidays per year, published annually by HR, plus two floating holidays.",
+    "answerable": true,
+    "expected_behavior": "answer",
+    "expected_sources": [
+      {
+        "source": "hr_policy.pdf",
+        "page": 14
+      }
+    ],
+    "expected_retrieval_sources": [
+      {
+        "source": "hr_policy.pdf",
+        "page": 14
+      }
+    ]
+  }
+]

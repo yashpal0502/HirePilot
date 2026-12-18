@@ -1,6 +1,11 @@
 from app.ai.rag.rag_pipeline import RAGPipeline
 
-from app.ai.rag.prompts import SYSTEM_PROMPT, USER_PROMPT_TEMPLATE
+from app.ai.rag.prompts import (
+    SYSTEM_PROMPT,
+    USER_PROMPT_TEMPLATE,
+    ABSTAIN_MESSAGE,
+    is_abstention,
+)
 
 from app.ai.llm_service import LLMService
 
@@ -27,11 +32,7 @@ class RAGService:
 
             return {
                 "question": question,
-                "answer": (
-                    "I could not find sufficient information "
-                    "in the available HR policy documents "
-                    "to answer this question."
-                ),
+                "answer": ABSTAIN_MESSAGE,
                 "sources": [],
             }
 
@@ -42,6 +43,10 @@ class RAGService:
         answer = await self.llm_service.generate_response(
             prompt=prompt, system_prompt=SYSTEM_PROMPT
         )
+
+        # Do not cite pages for an answer that says nothing was found.
+        if is_abstention(answer):
+            sources = []
 
         # Step 5: Return answer and sources
         return {"question": question, "answer": answer, "sources": sources}

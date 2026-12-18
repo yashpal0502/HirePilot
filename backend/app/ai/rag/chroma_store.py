@@ -26,12 +26,26 @@ class ChromaVectorStore:
         # Initialize existing embedding service
         self.embedding_service = EmbeddingService()
 
-        # Initialize ChromaDB
-        self.vector_store = Chroma(
+        self.vector_store = self._create_store()
+
+    def _create_store(self):
+
+        return Chroma(
             collection_name=self.collection_name,
             embedding_function=self.embedding_service.embeddings,
             persist_directory=self.persist_directory,
         )
+
+    def reset_collection(self):
+        """
+        Delete every stored chunk. IDs are hashes of the chunk text, so
+        after the loader or splitter changes, old chunks would stay beside
+        the new ones. Reset, then re-ingest.
+        """
+
+        self.vector_store.delete_collection()
+
+        self.vector_store = self._create_store()
 
     def get_collection_info(self):
 
@@ -41,6 +55,8 @@ class ChromaVectorStore:
             "collection_name": collection.name,
             "total_documents": collection.count(),
             "persist_directory": self.persist_directory,
+            "collection_metadata": collection.metadata,
+            "collection_configuration": collection.configuration,
         }
 
     def add_documents(self, documents):
@@ -65,6 +81,9 @@ class ChromaVectorStore:
             ids.append(document_id)
 
         self.vector_store.add_documents(documents=documents, ids=ids)
+
+        if len(ids) != len(set(ids)):
+            raise ValueError("Duplicate document IDs found in input batch.")
 
         return ids
 
