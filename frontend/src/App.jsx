@@ -12,6 +12,7 @@ import DashboardLayout from "./components/layout/DashboardLayout";
 import Jobs from "./pages/Jobs";
 import Candidates from "./pages/Candidates";
 import ImportCandidates from "./pages/ImportCandidates";
+import Assistant from "./pages/Assistant";
 
 const App = () => {
   return (
@@ -46,6 +47,7 @@ const App = () => {
             <Route path="/jobs" element={<Jobs />} />
             <Route path="/candidates" element={<Candidates />} />
             <Route path="/import" element={<ImportCandidates />} />
+            <Route path="/assistant" element={<Assistant />} />
           </Route>
         </Route>
       </Routes>
