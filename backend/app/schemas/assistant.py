@@ -17,3 +17,14 @@ class AssistantResponse(BaseModel):
     question: str
     answer: str
     sources: List[SourceDocument] = Field(default_factory=list)
+
+
+class RecruitmentQueryRequest(BaseModel):
+
+    query_type: str = Field(description="Type of structured recruitment query")
+
+    stage: str | None = None
+
+    skill: str | None = None
+
+    job_id: str | None = None
