@@ -14,15 +14,85 @@ import {
 } from "lucide-react";
 
 import toast from "react-hot-toast";
-
 import assistantService from "../services/assistantService";
 
 const suggestedQuestions = [
-  "How many paid sick days do full-time employees receive?",
-  "What is the company's maternity leave policy?",
-  "How many paid holidays do employees receive?",
-  "What benefits are mentioned in the HR policy?",
+  "How many candidates do I have?",
+  "Find candidates with Python skills.",
+  "What is the company's notice period policy?",
+  "Can employees carry forward unused leaves?",
 ];
+
+const intentLabels = {
+  recruitment: "Recruitment Insights",
+  hr_policy: "HR Policy",
+  general: "General AI",
+};
+
+const formatRecruitmentData = (data) => {
+  if (!data) return "No recruitment data available.";
+
+  if (data.metric === "total_candidates") {
+    return `You currently have ${data.value} candidates in your recruitment database.`;
+  }
+
+  if (data.metric === "candidates_by_stage") {
+    return `There are ${data.value} candidates in the ${data.stage} stage.`;
+  }
+
+  if (data.metric === "open_jobs") {
+    return `You currently have ${data.total} open jobs.`;
+  }
+
+  if (data.metric === "candidates_by_skill") {
+    const candidates = data.candidates || [];
+
+    if (!candidates.length) {
+      return `I couldn't find any candidates with ${data.skill} skills.`;
+    }
+
+    const candidateDetails = candidates
+      .map(
+        (candidate, index) =>
+          `${index + 1}. ${candidate.full_name}
+   Experience: ${candidate.experience ?? "Not specified"} years
+   Skills: ${(candidate.skills || []).join(", ")}
+   Current stage: ${candidate.current_stage}`,
+      )
+      .join("\n\n");
+
+    return `Found ${data.total} candidates with ${data.skill} skills:\n\n${candidateDetails}`;
+  }
+
+  if (data.metric === "candidates_for_job") {
+    const candidates = data.candidates || [];
+
+    if (!candidates.length) {
+      return "No candidates were found for this job.";
+    }
+
+    return `Found ${candidates.length} candidates for this job:\n\n${candidates
+      .map(
+        (candidate, index) =>
+          `${index + 1}. ${candidate.full_name} — ${candidate.current_stage}`,
+      )
+      .join("\n")}`;
+  }
+
+  return JSON.stringify(data, null, 2);
+};
+
+const getAssistantContent = (response) => {
+  if (!response.success) {
+    return response.error || "Unable to process your question.";
+  }
+
+  if (response.intent === "recruitment") {
+    return formatRecruitmentData(response.data);
+  }
+
+  return response.answer || "I couldn't generate a response.";
+};
 
 export default function Assistant() {
   const [messages, setMessages] = useState([]);
@@ -58,11 +128,16 @@ export default function Assistant() {
       const assistantMessage = {
         id: crypto.randomUUID(),
         role: "assistant",
-        content: response.answer,
+        content: getAssistantContent(response),
+        intent: response.intent || null,
         sources: response.sources || [],
       };
 
       setMessages((previous) => [...previous, assistantMessage]);
+
+      if (!response.success) {
+        toast.error(response.error || "Unable to process your question.");
+      }
     } catch (error) {
       console.error("Assistant API Error:", error);
 
@@ -105,7 +180,6 @@ export default function Assistant() {
 
             <div className="mt-0.5 flex items-center gap-2">
               <span className="h-2 w-2 rounded-full bg-emerald-500" />
-
               <p className="text-xs text-slate-500">AI Recruitment Assistant</p>
             </div>
           </div>
@@ -140,9 +214,9 @@ export default function Assistant() {
               </h2>
 
               <p className="mt-2 max-w-lg text-sm leading-6 text-slate-500">
-                Ask questions about HR policies and recruitment. I'll search
-                your available documents and provide answers with source
-                references.
+                Ask questions about your candidates, recruitment activities and
+                HR policies. HirePilot AI can also help with general
+                recruitment-related questions.
               </p>
 
               {/* Suggested Questions */}
@@ -208,6 +282,15 @@ export default function Assistant() {
                     message.role === "user" ? "text-right" : "text-left"
                   }`}
                 >
+                  {/* Intent Badge */}
+                  {message.role === "assistant" && message.intent && (
+                    <div className="mb-2">
+                      <span className="inline-flex rounded-full bg-indigo-50 px-3 py-1 text-xs font-medium text-indigo-600">
+                        {intentLabels[message.intent] || message.intent}
+                      </span>
+                    </div>
+                  )}
+
                   <div
                     className={`rounded-2xl px-4 py-3 text-sm leading-6 ${
                       message.role === "user"
@@ -237,9 +320,11 @@ export default function Assistant() {
 
                               <span>{source.source}</span>
 
-                              <span className="text-slate-400">
-                                Page {source.page}
-                              </span>
+                              {source.page != null && (
+                                <span className="text-slate-400">
+                                  Page {source.page}
+                                </span>
+                              )}
                             </div>
                           ))}
                         </div>
@@ -301,7 +386,7 @@ export default function Assistant() {
 
           <p className="mt-2 text-center text-xs text-slate-400">
             HirePilot AI can make mistakes. Verify important information against
-            source documents.
+            source documents and recruitment records.
           </p>
         </div>
       </div>
