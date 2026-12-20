@@ -2,6 +2,10 @@ import re
 
 from app.ai.llm_service import LLMService
 
+import logging
+
+logger = logging.getLogger(__name__)
+
 CLASSIFICATION_PROMPT = """
 You are an intent classification system
 for HirePilot, an AI recruitment assistant.
@@ -118,6 +122,7 @@ class QueryClassifier:
         if self.use_rules:
 
             intent = self.match_rules(question)
+            logger.info("Rule-based intent: %s", intent)
 
             if intent:
                 return {"intent": intent, "method": "rules", "raw": ""}
@@ -131,6 +136,8 @@ class QueryClassifier:
         )
 
         intent = parse_intent(raw)
+        logger.info("Raw LLM classification: %s", raw)
+        logger.info("Parsed LLM intent: %s", intent)
 
         if intent is None:
             return {"intent": "general", "method": "fallback", "raw": raw}

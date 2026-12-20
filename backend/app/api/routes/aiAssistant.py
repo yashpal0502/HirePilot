@@ -9,6 +9,8 @@ from app.schemas.assistant import (
     RecruitmentQueryRequest,
 )
 
+from app.schemas.recruitment_action import CandidateStageActionIntent
+
 from app.ai.rag.rag_service import RAGService
 from app.ai.llm_service import LLMService
 from app.ai.query_classifier import QueryClassifier
@@ -18,6 +20,10 @@ from app.core.supabase import get_user_supabase
 from app.core.dependencies import get_current_user, security
 
 from app.services.recruitment_query_service import RecruitmentQueryService
+from app.ai.recruitment_action_parser import RecruitmentActionParser
+from app.services.recruitment_action_service import (
+    create_candidate_stage_proposal,
+)
 
 router = APIRouter(prefix="/api/assistant", tags=["AI Assistant"])
 
@@ -28,6 +34,7 @@ rag_service = RAGService()
 llm_service = LLMService()
 query_classifier = QueryClassifier()
 query_parser = QueryParser()
+recruitment_action_parser = RecruitmentActionParser()
 
 
 # --------------------------------------------------
@@ -174,36 +181,62 @@ async def intelligent_query(
     credentials: HTTPAuthorizationCredentials = Depends(security),
     current_user=Depends(get_current_user),
 ):
-
     question = request.question.strip()
 
     if not question:
-
         raise HTTPException(
             status_code=400,
             detail="Question cannot be empty.",
         )
 
     try:
-
         # Step 1: Classify user intent
         intent = await query_classifier.classify(question)
 
-        logger.info(
-            "Assistant query classified: %s",
-            intent,
-        )
+        logger.info("Assistant query classified: %s", intent)
 
-        # Step 2: Route based on intent
-
+        # ==========================================
         # RECRUITMENT
+        # ==========================================
         if intent == "recruitment":
 
-            # Extract query type and parameters
+            # Step 2: Check whether this is a recruitment action
+            action_parsed = await recruitment_action_parser.parse(question)
+
+            # Step 3: Handle recruitment action
+            if action_parsed.get("success") and action_parsed.get("is_action"):
+                db = get_user_supabase(credentials.credentials)
+
+                action = CandidateStageActionIntent(
+                    action_type=action_parsed["action_type"],
+                    candidate_name=action_parsed["candidate_name"],
+                    target_stage=action_parsed["target_stage"],
+                )
+
+                action_result = create_candidate_stage_proposal(
+                    db=db,
+                    action=action,
+                    user_id=str(current_user.id),
+                )
+
+                return {
+                    "intent": "recruitment_action",
+                    "success": True,
+                    "answer": (
+                        f"I've prepared a proposal to move "
+                        f"{action_result['candidate']['name']} "
+                        f"to {action.target_stage.replace('_', ' ')}. "
+                        "Please review and approve or reject this action."
+                    ),
+                    "action": action_result["proposal"],
+                    "candidate": action_result["candidate"],
+                    "error": None,
+                }
+
+            # Step 4: Process normal recruitment queries
             parsed = await query_parser.parse(question)
 
             if not parsed["success"]:
-
                 return {
                     "intent": "recruitment",
                     "success": False,
@@ -215,7 +248,6 @@ async def intelligent_query(
                     "data": None,
                 }
 
-            # Create authenticated Supabase client
             db = get_user_supabase(credentials.credentials)
 
             query_service = RecruitmentQueryService(
@@ -226,29 +258,22 @@ async def intelligent_query(
             query_type = parsed["query_type"]
             parameters = parsed["parameters"]
 
-            # Execute only predefined operations
             if query_type == "count_candidates":
-
                 result = query_service.count_candidates()
 
             elif query_type == "count_candidates_by_stage":
-
                 result = query_service.count_candidates_by_stage(parameters["stage"])
 
             elif query_type == "get_open_jobs":
-
                 result = query_service.get_open_jobs()
 
             elif query_type == "find_candidates_by_skill":
-
                 result = query_service.find_candidates_by_skill(parameters["skill"])
 
             elif query_type == "get_candidates_for_job":
-
                 result = query_service.get_candidates_for_job(parameters["job_id"])
 
             else:
-
                 raise HTTPException(
                     status_code=400,
                     detail="Unsupported recruitment operation.",
@@ -262,7 +287,9 @@ async def intelligent_query(
                 "error": None,
             }
 
+        # ==========================================
         # HR POLICY
+        # ==========================================
         elif intent == "hr_policy":
 
             result = await rag_service.ask_question(question)
@@ -275,7 +302,9 @@ async def intelligent_query(
                 "error": None,
             }
 
+        # ==========================================
         # GENERAL
+        # ==========================================
         elif intent == "general":
 
             result = await generate_general_response(question)
@@ -297,7 +326,6 @@ async def intelligent_query(
         raise
 
     except Exception:
-
         logger.exception("Intelligent Query Routing Error")
 
         raise HTTPException(

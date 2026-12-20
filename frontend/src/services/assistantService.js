@@ -8,6 +8,22 @@ const assistantService = {
 
     return response.data;
   },
+
+  approveAction: async (actionId) => {
+    const response = await api.post(
+      `/api/recruitment-actions/${actionId}/approve`,
+    );
+
+    return response.data;
+  },
+
+  rejectAction: async (actionId) => {
+    const response = await api.post(
+      `/api/recruitment-actions/${actionId}/reject`,
+    );
+
+    return response.data;
+  },
 };
 
 export default assistantService;

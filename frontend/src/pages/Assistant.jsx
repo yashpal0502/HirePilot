@@ -11,6 +11,9 @@ import {
   Plus,
   LoaderCircle,
   ArrowUpRight,
+  CheckCircle2,
+  XCircle,
+  Clock3,
 } from "lucide-react";
 
 import toast from "react-hot-toast";
@@ -25,6 +28,7 @@ const suggestedQuestions = [
 
 const intentLabels = {
   recruitment: "Recruitment Insights",
+  recruitment_action: "Recruitment Action",
   hr_policy: "HR Policy",
   general: "General AI",
 };
@@ -98,6 +102,7 @@ export default function Assistant() {
   const [messages, setMessages] = useState([]);
   const [input, setInput] = useState("");
   const [loading, setLoading] = useState(false);
+  const [actionLoadingId, setActionLoadingId] = useState(null);
 
   const messagesEndRef = useRef(null);
 
@@ -131,6 +136,8 @@ export default function Assistant() {
         content: getAssistantContent(response),
         intent: response.intent || null,
         sources: response.sources || [],
+        action: response.action || null,
+        candidate: response.candidate || null,
       };
 
       setMessages((previous) => [...previous, assistantMessage]);
@@ -141,12 +148,93 @@ export default function Assistant() {
     } catch (error) {
       console.error("Assistant API Error:", error);
 
-      toast.error(
+      const errorMessage =
         error.response?.data?.detail ||
-          "Unable to get a response. Please try again.",
-      );
+        "Unable to get a response. Please try again.";
+
+      // Display the error inside the conversation
+      const assistantErrorMessage = {
+        id: crypto.randomUUID(),
+        role: "assistant",
+        content: errorMessage,
+        intent: "recruitment_action",
+        sources: [],
+        action: null,
+        candidate: null,
+      };
+
+      setMessages((previous) => [...previous, assistantErrorMessage]);
+
+      toast.error(errorMessage);
     } finally {
       setLoading(false);
+    }
+  };
+
+  const handleApproveAction = async (messageId, actionId) => {
+    setActionLoadingId(actionId);
+    try {
+      const result = await assistantService.approveAction(actionId);
+
+      setMessages((previous) =>
+        previous.map((message) =>
+          message.id === messageId
+            ? {
+                ...message,
+                action: {
+                  ...message.action,
+                  status: "executed",
+                },
+                content:
+                  result.message || "Recruitment action executed successfully.",
+              }
+            : message,
+        ),
+      );
+
+      toast.success("Recruitment action approved successfully.");
+    } catch (error) {
+      console.error("Approve Action Error:", error);
+
+      toast.error(
+        error.response?.data?.detail ||
+          "Unable to approve this recruitment action.",
+      );
+    } finally {
+      setActionLoadingId(null);
+    }
+  };
+
+  const handleRejectAction = async (messageId, actionId) => {
+    setActionLoadingId(actionId);
+    try {
+      const result = await assistantService.rejectAction(actionId);
+
+      setMessages((previous) =>
+        previous.map((message) =>
+          message.id === messageId
+            ? {
+                ...message,
+                action: {
+                  ...message.action,
+                  status: "rejected",
+                },
+                content: result.message || "Recruitment action rejected.",
+              }
+            : message,
+        ),
+      );
+
+      toast.success("Recruitment action rejected.");
+    } catch (error) {
+      console.error("Reject Action Error:", error);
+
+      toast.error(
+        error.response?.data?.detail ||
+          "Unable to reject this recruitment action.",
+      );
+    } finally {
+      setActionLoadingId(null);
     }
   };
 
@@ -300,6 +388,120 @@ export default function Assistant() {
                   >
                     <p className="whitespace-pre-wrap">{message.content}</p>
                   </div>
+
+                  {/* Recruitment Action Proposal */}
+                  {message.role === "assistant" && message.action && (
+                    <div className="mt-3 overflow-hidden rounded-xl border border-indigo-100 bg-white shadow-sm">
+                      {/* Card Header */}
+                      <div className="flex items-center justify-between border-b border-slate-100 bg-indigo-50/60 px-4 py-3">
+                        <div className="flex items-center gap-2">
+                          <Clock3 size={17} className="text-indigo-600" />
+
+                          <span className="text-sm font-semibold text-slate-800">
+                            Recruitment Action Proposal
+                          </span>
+                        </div>
+
+                        <span
+                          className={`rounded-full px-3 py-1 text-xs font-semibold ${
+                            message.action.status === "pending"
+                              ? "bg-amber-100 text-amber-700"
+                              : message.action.status === "executed"
+                                ? "bg-emerald-100 text-emerald-700"
+                                : "bg-red-100 text-red-700"
+                          }`}
+                        >
+                          {message.action.status}
+                        </span>
+                      </div>
+
+                      {/* Card Body */}
+                      <div className="space-y-3 p-4">
+                        <div>
+                          <p className="text-xs text-slate-500">Candidate</p>
+
+                          <p className="mt-1 text-sm font-semibold text-slate-800">
+                            {message.candidate?.name || "Candidate"}
+                          </p>
+                        </div>
+
+                        <div className="grid grid-cols-2 gap-3">
+                          <div className="rounded-lg bg-slate-50 p-3">
+                            <p className="text-xs text-slate-500">
+                              Current Stage
+                            </p>
+
+                            <p className="mt-1 text-sm font-medium text-slate-700">
+                              {message.action.old_value?.current_stage?.replaceAll(
+                                "_",
+                                " ",
+                              )}
+                            </p>
+                          </div>
+
+                          <div className="rounded-lg bg-indigo-50 p-3">
+                            <p className="text-xs text-indigo-500">
+                              Proposed Stage
+                            </p>
+
+                            <p className="mt-1 text-sm font-semibold capitalize text-indigo-700">
+                              {message.action.new_value?.current_stage?.replaceAll(
+                                "_",
+                                " ",
+                              )}
+                            </p>
+                          </div>
+                        </div>
+
+                        {/* Approval Buttons */}
+                        {message.action.status === "pending" && (
+                          <div className="flex gap-3 border-t border-slate-100 pt-3">
+                            <button
+                              onClick={() =>
+                                handleApproveAction(
+                                  message.id,
+                                  message.action.id,
+                                )
+                              }
+                              disabled={actionLoadingId === message.action.id}
+                              className="flex flex-1 items-center justify-center gap-2 rounded-lg bg-emerald-600 px-4 py-2.5 text-sm font-medium text-white transition hover:bg-emerald-700 disabled:opacity-50 disabled:cursor-not-allowed"
+                            >
+                              <CheckCircle2 size={16} />
+                              Approve
+                            </button>
+
+                            <button
+                              onClick={() =>
+                                handleRejectAction(
+                                  message.id,
+                                  message.action.id,
+                                )
+                              }
+                              disabled={actionLoadingId === message.action.id}
+                              className="flex flex-1 items-center justify-center gap-2 rounded-lg border border-red-200 bg-white px-4 py-2.5 text-sm font-medium text-red-600 transition hover:bg-red-50 disabled:opacity-50 disabled:cursor-not-allowed"
+                            >
+                              <XCircle size={16} />
+                              Reject
+                            </button>
+                          </div>
+                        )}
+
+                        {message.action.status === "executed" && (
+                          <div className="flex items-center gap-2 border-t border-slate-100 pt-3 text-sm font-medium text-emerald-600">
+                            <CheckCircle2 size={17} />
+                            Action executed successfully.
+                          </div>
+                        )}
+
+                        {message.action.status === "rejected" && (
+                          <div className="flex items-center gap-2 border-t border-slate-100 pt-3 text-sm font-medium text-red-600">
+                            <XCircle size={17} />
+                            Action rejected.
+                          </div>
+                        )}
+                      </div>
+                    </div>
+                  )}
 
                   {/* Sources */}
                   {message.role === "assistant" &&
