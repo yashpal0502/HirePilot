@@ -5,7 +5,6 @@ import {
   Users,
   Sparkles,
   FileSpreadsheet,
-  ShieldCheck,
   LogOut,
   X,
 } from "lucide-react";
@@ -38,11 +37,6 @@ const navigation = [
     name: "CSV Import",
     path: "/import",
     icon: FileSpreadsheet,
-  },
-  {
-    name: "HR Policies",
-    path: "/policies",
-    icon: ShieldCheck,
   },
 ];
 
