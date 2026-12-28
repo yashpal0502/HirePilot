@@ -19,7 +19,8 @@ of the following categories:
 
 RECRUITMENT:
 Requests to list, count, search or filter live candidate,
-applicant or job data.
+applicant or job data, and requests to change a
+candidate's hiring stage.
 
 Examples:
 - How many candidates do I have?
@@ -28,6 +29,8 @@ Examples:
 - Find candidates with Python skills.
 - Who applied for the Data Analyst role?
 - How many candidates are in the interview stage?
+- Move Rahul Sharma to interview.
+- Reject Priya Sharma.
 
 HR_POLICY:
 Questions about company policies, employee benefits,
@@ -83,6 +86,21 @@ RULES = {
     ),
 }
 
+ACTION_PATTERN = re.compile(
+    # The sentence may start politely: "can you please ..."
+    r"^\s*(?:(?:can|could) you\s+)?(?:please\s+)?" r"(?:"
+    # 1) move <name> to <stage>
+    r"(?:move|promote|shift|advance)\s+.+?\s+to\s+(?:the\s+)?"
+    r"(?:applied|screening|(?:(?:technical|hr)[ _])?interview|selected|rejected)"
+    r"(?:\s+(?:stage|round))?"
+    r"|"
+    # 2) reject / select / hire <name of up to 3 words>
+    r"(?:reject|select|hire)\s+(?!(?:a|an|the)\b)[a-z.'-]+(?:\s+[a-z.'-]+){0,2}"
+    r")"
+    r"\s*[.!?]?\s*$",
+    re.IGNORECASE,
+)
+
 INTENT_PATTERN = re.compile(r"\b(recruitment|hr[_ ]policy|general)\b")
 
 
@@ -108,6 +126,11 @@ class QueryClassifier:
     def match_rules(self, question: str) -> str | None:
 
         hits = [name for name, rule in RULES.items() if rule.search(question)]
+
+        # A stage-change command is recruitment work, unless it also
+        # mentions a policy topic (for example "reject sick leave").
+        if "hr_policy" not in hits and ACTION_PATTERN.search(question):
+            return "recruitment"
 
         return hits[0] if len(hits) == 1 else None
 
