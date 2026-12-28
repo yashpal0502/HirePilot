@@ -21,6 +21,7 @@ langchain-core
 langchain-text-splitters
 langchain-chroma
 langchain-ollama
+langgraph
 chromadb
 
 # Testing

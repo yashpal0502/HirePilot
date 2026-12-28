@@ -9,32 +9,17 @@ from app.schemas.assistant import (
     RecruitmentQueryRequest,
 )
 
-from app.schemas.recruitment_action import CandidateStageActionIntent
-
-from app.ai.rag.rag_service import RAGService
-from app.ai.llm_service import LLMService
-from app.ai.query_classifier import QueryClassifier
-from app.ai.query_parser import QueryParser
+from app.ai.graph.nodes import rag_service
+from app.ai.graph.workflow import assistant_graph
 
 from app.core.supabase import get_user_supabase
 from app.core.dependencies import get_current_user, security
 
 from app.services.recruitment_query_service import RecruitmentQueryService
-from app.ai.recruitment_action_parser import RecruitmentActionParser
-from app.services.recruitment_action_service import (
-    create_candidate_stage_proposal,
-)
 
 router = APIRouter(prefix="/api/assistant", tags=["AI Assistant"])
 
 logger = logging.getLogger(__name__)
-
-# Initialize services
-rag_service = RAGService()
-llm_service = LLMService()
-query_classifier = QueryClassifier()
-query_parser = QueryParser()
-recruitment_action_parser = RecruitmentActionParser()
 
 
 # --------------------------------------------------
@@ -136,42 +121,7 @@ async def recruitment_query(
 
 
 # --------------------------------------------------
-# GENERAL AI RESPONSE
-# --------------------------------------------------
-
-
-async def generate_general_response(question: str):
-
-    system_prompt = """
-    You are HirePilot AI, an intelligent recruitment assistant.
-
-    Help recruiters with general questions related to:
-    - Recruitment
-    - Hiring processes
-    - Job descriptions
-    - Interview preparation
-    - Candidate evaluation
-    - HR best practices
-
-    Do not invent information about the company's internal policies
-    or confidential recruitment records.
-
-    Be professional, helpful and concise.
-    """
-
-    answer = await llm_service.generate_response(
-        prompt=question,
-        system_prompt=system_prompt,
-    )
-
-    return {
-        "answer": answer,
-        "sources": [],
-    }
-
-
-# --------------------------------------------------
-# NEW INTELLIGENT QUERY ROUTER
+# INTELLIGENT QUERY ROUTER (LangGraph)
 # --------------------------------------------------
 
 
@@ -190,137 +140,18 @@ async def intelligent_query(
         )
 
     try:
-        # Step 1: Classify user intent
-        intent = await query_classifier.classify(question)
-
-        logger.info("Assistant query classified: %s", intent)
-
-        # ==========================================
-        # RECRUITMENT
-        # ==========================================
-        if intent == "recruitment":
-
-            # Step 2: Check whether this is a recruitment action
-            action_parsed = await recruitment_action_parser.parse(question)
-
-            # Step 3: Handle recruitment action
-            if action_parsed.get("success") and action_parsed.get("is_action"):
-                db = get_user_supabase(credentials.credentials)
-
-                action = CandidateStageActionIntent(
-                    action_type=action_parsed["action_type"],
-                    candidate_name=action_parsed["candidate_name"],
-                    target_stage=action_parsed["target_stage"],
-                )
-
-                action_result = create_candidate_stage_proposal(
-                    db=db,
-                    action=action,
-                    user_id=str(current_user.id),
-                )
-
-                return {
-                    "intent": "recruitment_action",
-                    "success": True,
-                    "answer": (
-                        f"I've prepared a proposal to move "
-                        f"{action_result['candidate']['name']} "
-                        f"to {action.target_stage.replace('_', ' ')}. "
-                        "Please review and approve or reject this action."
-                    ),
-                    "action": action_result["proposal"],
-                    "candidate": action_result["candidate"],
-                    "error": None,
-                }
-
-            # Step 4: Process normal recruitment queries
-            parsed = await query_parser.parse(question)
-
-            if not parsed["success"]:
-                return {
-                    "intent": "recruitment",
-                    "success": False,
-                    "answer": (
-                        "I couldn't understand the recruitment query "
-                        "or identify all required parameters."
-                    ),
-                    "error": parsed["error"],
-                    "data": None,
-                }
-
-            db = get_user_supabase(credentials.credentials)
-
-            query_service = RecruitmentQueryService(
-                db=db,
-                user_id=str(current_user.id),
-            )
-
-            query_type = parsed["query_type"]
-            parameters = parsed["parameters"]
-
-            if query_type == "count_candidates":
-                result = query_service.count_candidates()
-
-            elif query_type == "count_candidates_by_stage":
-                result = query_service.count_candidates_by_stage(parameters["stage"])
-
-            elif query_type == "get_open_jobs":
-                result = query_service.get_open_jobs()
-
-            elif query_type == "find_candidates_by_skill":
-                result = query_service.find_candidates_by_skill(parameters["skill"])
-
-            elif query_type == "get_candidates_for_job":
-                result = query_service.get_candidates_for_job(parameters["job_id"])
-
-            else:
-                raise HTTPException(
-                    status_code=400,
-                    detail="Unsupported recruitment operation.",
-                )
-
-            return {
-                "intent": "recruitment",
-                "query_type": query_type,
-                "success": True,
-                "data": result,
-                "error": None,
+        # Per-request details that the nodes need
+        config = {
+            "configurable": {
+                "db": get_user_supabase(credentials.credentials),
+                "user_id": str(current_user.id),
             }
+        }
 
-        # ==========================================
-        # HR POLICY
-        # ==========================================
-        elif intent == "hr_policy":
+        # The flow itself lives in app/ai/graph/workflow.py
+        final_state = await assistant_graph.ainvoke({"question": question}, config)
 
-            result = await rag_service.ask_question(question)
-
-            return {
-                "intent": "hr_policy",
-                "success": True,
-                "answer": result["answer"],
-                "sources": result["sources"],
-                "error": None,
-            }
-
-        # ==========================================
-        # GENERAL
-        # ==========================================
-        elif intent == "general":
-
-            result = await generate_general_response(question)
-
-            return {
-                "intent": "general",
-                "success": True,
-                "answer": result["answer"],
-                "sources": [],
-                "error": None,
-            }
-
-        raise HTTPException(
-            status_code=400,
-            detail="Unable to identify query intent.",
-        )
+        return final_state["response"]
 
     except HTTPException:
         raise
