@@ -22,14 +22,14 @@ Recruiters often track candidates in spreadsheets with inconsistent names, email
 
 **Objectives**
 
-| #   | Objective                                                                                     | Outcome                            |
-| --- | --------------------------------------------------------------------------------------------- | ---------------------------------- |
-| O1  | Provide CRUD for jobs and candidates with a hiring pipeline                                   | Achieved                           |
-| O2  | Import messy CSV data with cleaning, validation, duplicate detection and review before commit | Achieved                           |
-| O3  | Answer questions about live data without letting the model touch SQL                          | Achieved for five query types      |
-| O4  | Answer policy questions from a document, with citations and abstention                        | Achieved, measured on 49 questions |
-| O5  | Allow AI-proposed changes only after explicit user approval, enforced server-side             | Achieved for stage changes         |
-| O6  | Evaluate retrieval and generation quality quantitatively                                      | Achieved                           |
+| #   | Objective                                                                                     | Outcome                             |
+| --- | --------------------------------------------------------------------------------------------- | ----------------------------------- |
+| O1  | Provide CRUD for jobs and candidates with a hiring pipeline                                   | Achieved                            |
+| O2  | Import messy CSV data with cleaning, validation, duplicate detection and review before commit | Achieved                            |
+| O3  | Answer questions about live data without letting the model touch SQL                          | Achieved for a fixed set of queries |
+| O4  | Answer policy questions from a document, with citations and abstention                        | Achieved, measured on 49 questions  |
+| O5  | Allow AI-proposed changes only after explicit user approval, enforced server-side             | Achieved for stage changes          |
+| O6  | Evaluate retrieval and generation quality quantitatively                                      | Achieved                            |
 
 **Non-goals:** multi-tenant organisations with roles, email or calendar integration, and a fully autonomous agent.
 
@@ -40,7 +40,7 @@ Recruiters often track candidates in spreadsheets with inconsistent names, email
 ### 3.1 Components
 
 - **Frontend:** React 19 with Vite, React Router, Tailwind CSS, Recharts. It talks to Supabase directly for authentication and resume storage, and to the FastAPI backend for everything else, sending the user's JWT with each request.
-- **Backend:** FastAPI organised into routes (HTTP), schemas (validation), services (business logic) and an `ai` package (classification, parsing, RAG).
+- **Backend:** FastAPI organised into routes (HTTP), schemas (validation), services (business logic) and an `ai` package (classification, parsing, RAG). A LangGraph graph (`ai/graph`) controls the assistant's flow.
 - **Data:** Supabase Postgres with row-level security, Supabase Auth and Storage (resume PDFs).
 - **AI runtime:** Ollama running a local chat model (`llama3.2`) and a local embedding model (`bge-m3`), accessed through LangChain. A provider abstraction (`LLMService` and `BaseLLMProvider`) allows other providers to be added.
 - **Vector store:** ChromaDB persisted on disk.
@@ -59,12 +59,16 @@ Hiring stages: `applied`, `screening`, `interview`, `technical_interview`, `hr_i
 ### 3.3 Assistant request flow
 
 ```
-question ─▶ intent classifier ─┬─ recruitment ─▶ action parser ─▶ pending proposal ─▶ [user approves] ─▶ DB function
-                               │                       │ (not an action)
-                               │                       ▼
-                               │                 query parser ─▶ validate ─▶ scoped DB query ─▶ structured result
-                               ├─ hr_policy ───▶ retrieve ─▶ prompt ─▶ LLM ─▶ answer + sources, or abstain
-                               └─ general ─────▶ LLM (no sources, no invented company facts)
+question ─▶ classify ─┬─ recruitment ─▶ action parser ─▶ pending proposal ─▶ [user approves] ─▶ DB function
+                      │                      │ (not an action)
+                      │                      ▼
+                      │                query parser ─▶ validate ─┬─▶ scoped DB query
+                      │                                          ├─▶ find job by title ─▶ scoped DB query
+                      │                                          └─▶ combined candidate search
+                      ├─ hr_policy ───▶ retrieve ─▶ LLM ─▶ answer + sources
+                      │                    ▲          │ not found (first time only)
+                      │                    └─ rewrite the search query
+                      └─ general ─────▶ LLM (no sources, no invented company facts)
 ```
 
 ---
@@ -73,18 +77,18 @@ question ─▶ intent classifier ─┬─ recruitment ─▶ action parser ─
 
 ### 4.1 The model never writes SQL
 
-For live-data questions, the language model is used only for _understanding_: it picks one of five allowed query types and extracts parameters as JSON. Code then validates the output and runs a fixed, parameterised query.
+For live-data questions, the language model is used only for _understanding_: it picks one of the allowed query types and extracts parameters as JSON. Code then validates the output and runs a fixed, parameterised query.
 
 - **Why:** model-generated SQL can be wrong, can leak data across users, and is hard to audit.
 - **How it is enforced:** the parser rejects unknown query types, unexpected parameters, missing parameters, and stage values outside the allowed set. Each query function filters by the authenticated user (`created_by`).
-- **Trade-off:** the assistant can only answer questions that map to the five implemented queries. Flexibility was traded for predictability and safety.
+- **Trade-off:** the assistant can only answer questions that map to the implemented queries. Flexibility was traded for predictability and safety.
 
 ### 4.2 Propose, approve, execute
 
 State-changing requests such as "move Rahul Sharma to interview" never write directly.
 
 1. The action parser extracts `{action_type, candidate_name, target_stage}` and it is validated against allowed values.
-2. The service finds the candidate (scoped to the user), rejects not-found and ambiguous names, rejects a no-op (already in that stage), and rejects a duplicate pending proposal.
+2. The service finds the candidate (scoped to the user), rejects unknown candidates, lists the matching emails when a name is ambiguous, rejects a no-op (already in that stage), and rejects a duplicate pending proposal.
 3. It stores a `pending_actions` row with the old and new values. **The candidate is not modified.**
 4. The UI shows the proposed change with **Approve** and **Reject** buttons.
 5. Approval calls a database function that verifies the caller is authorised, the proposal is still pending, and the candidate's stage still equals the recorded old value. If the stage changed in the meantime, it fails with a conflict and the user must create a new proposal.
@@ -97,7 +101,7 @@ Each request creates a Supabase client authenticated with the _caller's_ JWT ins
 
 ### 4.4 A two-stage intent classifier
 
-A keyword rule pass decides the intent only when the keywords of exactly one intent match; if both or neither match, the LLM decides, and an unparseable LLM answer falls back to `general`. The classifier prompt contains explicit tie-break rules, for example: _a question about a company rule is `hr_policy` even if it mentions candidates_, while _asking for data about candidates is `recruitment` even if it mentions notice period as a filter_.
+Commands that change a stage, such as "Move Rahul Sharma to interview", are recognised by a dedicated pattern. Otherwise a keyword rule pass decides the intent only when the keywords of exactly one intent match; if both or neither match, the LLM decides, and an unparseable LLM answer falls back to `general`. The classifier prompt contains explicit tie-break rules, for example: _a question about a company rule is `hr_policy` even if it mentions candidates_, while _asking for data about candidates is `recruitment` even if it mentions notice period as a filter_.
 
 ### 4.5 Abstention as a first-class behaviour
 
@@ -113,6 +117,18 @@ The prompt forbids the model from naming files or pages. The application attache
 ### 4.7 Atomic CSV import
 
 Rows are cleaned, validated and de-duplicated in memory, previewed, and only written after confirmation through a single database function. A batch is therefore either fully imported or not imported at all, and each attempt is recorded in an import history.
+
+### 4.8 A graph instead of nested conditions
+
+The router was first a single function with nested `if/elif` blocks. I rebuilt it with LangGraph: a shared state, one node per step, and edges that decide what runs next.
+
+- **Why:** each step can be tested on its own, and new paths (job lookup, combined search, policy retry) can be added without rewriting the route.
+- **What did not change:** the graph follows fixed edges. The model does not choose tools, and writes still go through propose and approve.
+- **Trade-off:** one more dependency and more files to read.
+
+### 4.9 One retry for policy questions
+
+If the answer is the abstention sentence, the model rewrites the question into HR wording, and retrieval runs once more. The answer prompt still receives the original question. The limit of one retry prevents loops. A retry adds model calls, so unsupported questions are now slower.
 
 ---
 
@@ -164,6 +180,8 @@ Rows are cleaned, validated and de-duplicated in memory, previewed, and only wri
 ---
 
 ## 6. Evaluation
+
+These results measure the RAG pipeline on its own. The policy retry (section 4.9) was added afterwards and is **not** included.
 
 ### 6.1 Method
 
@@ -243,33 +261,33 @@ Two evaluations were run (embedding `bge-m3`, chat model `llama3.2`, top-k 4, di
 - The dataset covers a single document and is small (49 questions), so differences of one or two questions move percentages noticeably.
 - The LLM judge is the same model that generates the answers, so it can share the generator's blind spots. I treat the judged score as a signal to spot-check, not as ground truth.
 - Retrieval is evaluated at page level, which is coarser than chunk level.
-- I did not evaluate the live-data parser or the action parser at scale; they are covered only by a few unit tests and manual checks.
+- I did not evaluate the live-data parser or the action parser at scale; they are covered only by automated tests with a fake model and manual checks.
+- The effect of the policy retry is unmeasured. In a manual check, "What is the notice period policy?" failed before it was added and succeeded afterwards.
 
 ---
 
 ## 7. Testing
 
-- **Unit tests with mocked dependencies** for the proposal service and query service.
-- **Validation tests** for query and action parsing and schemas (allowed types, rejected parameters).
-- **Manual check scripts** for the loader, splitter, embeddings, Chroma store and RAG pipeline; these require Ollama and a policy PDF.
+- **Automated tests** (`backend/tests`) for graph routing, stage commands, job lookup, duplicate names, combined search and the policy retry. Ollama and Supabase are replaced by fakes.
+- **Manual check scripts** for the parsers, services, loader, splitter, embeddings, Chroma store and RAG pipeline; some require Ollama and a policy PDF.
 - **Evaluation scripts** described in section 6.
 
-The main gap is automated testing of the _permission and approval_ behaviour against a real database, which is the part of the system where a bug would matter most.
+The main gap is automated testing of the _permission and approval_ behaviour against a real database, which is the part of the system where a bug would matter most. Manual testing also found errors that the fake-model tests could not: the local model sent the text `None` as a skill, and read a candidate search as a stage change.
 
 ---
 
 ## 8. Limitations
 
-| Area         | Limitation                                                                                                                                                                                                     |
-| ------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Assistant    | A validated router over five fixed queries, not a tool-calling agent. Questions outside those queries, such as "who can join soon?", get a "could not understand" response even though notice period is stored |
-| Live data    | Results return as structured data with no natural-language summary or explicit source label                                                                                                                    |
-| Actions      | Only candidate stage changes. Candidates are matched by name, so duplicate names are rejected rather than disambiguated                                                                                        |
-| Conversation | Single turn, no memory, no streaming                                                                                                                                                                           |
-| Documents    | Policy PDFs are ingested by script, not through the UI. Only PDFs are supported                                                                                                                                |
-| Models       | Requires local Ollama models; small local models limit multi-step reasoning. No hosted provider is implemented                                                                                                 |
-| Import       | A non-numeric notice period is silently converted to empty instead of being flagged                                                                                                                            |
-| Operations   | Schema and database functions are not committed to the repository. API base URL is hard-coded. Few automated tests. No logging of prompts, latency or token use                                                |
+| Area         | Limitation                                                                                                                                                         |
+| ------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Assistant    | A fixed graph with a set list of queries, not a tool-calling agent. A small local model can misread some wordings, including mistaking a search for a stage change |
+| Live data    | Only the combined candidate search returns a readable, labelled reply                                                                                              |
+| Actions      | Only candidate stage changes. Candidates that share both name and email cannot be told apart                                                                       |
+| Conversation | Single turn, no memory, no streaming                                                                                                                               |
+| Documents    | Policy PDFs are ingested by script, not through the UI. Only PDFs are supported                                                                                    |
+| Models       | Requires local Ollama models; small local models limit multi-step reasoning. No hosted provider is implemented                                                     |
+| Import       | A non-numeric notice period is silently converted to empty instead of being flagged                                                                                |
+| Operations   | Schema and database functions are not committed to the repository. API base URL is hard-coded. Few automated tests. No logging of prompts, latency or token use    |
 
 ---
 
@@ -280,7 +298,8 @@ The main gap is automated testing of the _permission and approval_ behaviour aga
 3. **Retrieval is half of RAG.** Several "model mistakes" were really retrieval misses. PDF layout handling (table rows, repeated headers) mattered as much as prompt wording.
 4. **Abstention needs two layers.** A distance threshold alone still let 2 of 9 unsupported questions through, so generation-time abstention and source clearing were both necessary.
 5. **Put invariants in the database.** Doing the final approval check inside a database function made the "no change without approval" guarantee independent of any one client.
-6. **Be honest about metrics.** A single-document, self-judged evaluation is useful for engineering decisions but should not be presented as a general accuracy claim.
+6. **Test with the real model too.** Fake-model tests proved the routing logic, but only real use showed how the local model misreads questions. Validating and cleaning its output in code was the fix.
+7. **Be honest about metrics.** A single-document, self-judged evaluation is useful for engineering decisions but should not be presented as a general accuracy claim.
 
 ---
 
@@ -289,18 +308,18 @@ The main gap is automated testing of the _permission and approval_ behaviour aga
 **Priority 1: make it reproducible and trustworthy**
 
 - Commit the schema, row-level-security policies and database functions
-- Add a pytest suite for permissions, the approval flow and the parsers; add CI
+- Extend the tests to permissions, the approval flow and the parsers; add CI
 - Unify the retrieval threshold default with the evaluated value
 
 **Priority 2: improve the assistant**
 
-- Replace the fixed router with a **tool-calling loop** (search candidates, filter by notice period or skill, search policy, propose change) while keeping propose-and-approve for writes
-- Add a notice-period query and a natural-language summary of structured results with an explicit "from your candidate records" label
 - Add conversation memory and response streaming
+- Consider a tool-calling loop while keeping propose-and-approve for writes
+- Give all live-data answers a readable summary and source label
 
 **Priority 3: improve retrieval and evaluation**
 
-- Query rewriting or hybrid (keyword and vector) retrieval to help paraphrased questions
+- Measure the policy retry, and try hybrid (keyword and vector) retrieval for paraphrased questions
 - A larger, multi-document evaluation set, chunk-level retrieval metrics, and a judge model different from the generator
 - A dedicated false-premise handling step (detect numbers or claims in the question and check them against retrieved text)
 

@@ -30,7 +30,7 @@ A multi-step flow so bad data never reaches the database unreviewed:
 
 ### AI assistant
 
-The assistant classifies each question and routes it:
+The assistant runs as a [LangGraph](https://docs.langchain.com/oss/python/langgraph/overview) graph that classifies each question and routes it:
 
 | Intent                  | Example                                               | How it is answered                                                                                                                                                    |
 | ----------------------- | ----------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -39,14 +39,25 @@ The assistant classifies each question and routes it:
 | Recruitment action      | "Move Rahul Sharma to interview"                      | The assistant creates a **pending proposal**. Nothing changes until the user clicks **Approve**.                                                                      |
 | General                 | "How do I write a good job description?"              | Plain model answer with no sources and an instruction not to invent company-specific facts.                                                                           |
 
-Supported live-data queries: total candidates, candidates by stage, open jobs, candidates by skill, candidates for a job.
+Supported live-data queries:
+
+- Total candidates, and candidates by stage
+- Open jobs
+- Candidates by skill
+- Candidates for a job, by job title or ID ("Who applied for the Data Analyst role?")
+- Combined search by skill, stage and notice period ("Python candidates who can join within 30 days")
+
+Other assistant behaviour:
+
+- **Duplicate names:** if a stage command matches several candidates, the assistant lists their emails so you can send the command again with one of them.
+- **Policy retry:** if the first policy search finds no answer, the question is rewritten once and searched again.
 
 ### Safety design
 
 - **Propose → approve → execute.** The model can only create a `pending_actions` row. Approving calls a database function that re-checks ownership, confirms the proposal is still pending, and confirms the candidate's stage has not changed since the proposal was made.
 - **User-scoped data access.** Every request builds a database client from the caller's own JWT, and queries are filtered by `created_by`.
 - **Constrained model output.** Parsed intents are validated with Pydantic against allowed query types, parameters and stages. Unexpected or missing parameters are rejected.
-- **Abstention.** If retrieval finds nothing within the distance threshold, or the model reports insufficient evidence, no sources are shown and the answer says so.
+- **Abstention.** If retrieval finds nothing within the distance threshold, or the model reports insufficient evidence, the policy question is retried once. If that also fails, no sources are shown and the answer says so.
 
 ---
 
@@ -79,16 +90,21 @@ Supported live-data queries: total candidates, candidates by stage, open jobs, c
 **Assistant request flow (`POST /api/assistant/query`)**
 
 ```
-question
-   │
-   ▼
-Intent classifier (rules + LLM) ──┬─▶ recruitment ─▶ action parser ──▶ proposal (pending) ─▶ user approves / rejects
-                                  │                      │ not an action
-                                  │                      ▼
-                                  │               query parser ─▶ validated query type ─▶ scoped DB query
-                                  ├─▶ hr_policy ──▶ retrieve (top-k, distance threshold) ─▶ LLM ─▶ answer + sources / abstain
-                                  └─▶ general ────▶ LLM (no sources)
+START ─▶ classify (rules + LLM)
+           ├─▶ recruitment ─▶ parse_action ─┬─▶ create_proposal (pending) ─▶ user approves / rejects
+           │                                │ not an action
+           │                                ▼
+           │                           parse_query ─┬─▶ run_query (scoped DB query)
+           │                                        ├─▶ resolve_job ─▶ run_query
+           │                                        ├─▶ search_candidates
+           │                                        └─▶ end (not understood)
+           ├─▶ hr_policy ──▶ retrieve + answer ─┬─▶ answer with sources
+           │                     ▲              │ not found (first time only)
+           │                     └─ rewrite_question
+           └─▶ general ────▶ LLM (no sources)
 ```
+
+The graph is defined in `backend/app/ai/graph/`: `state.py` holds the data passed between steps, `nodes.py` has one function per step and `workflow.py` connects them.
 
 ---
 
@@ -97,7 +113,7 @@ Intent classifier (rules + LLM) ──┬─▶ recruitment ─▶ action parser
 | Layer                     | Technology                                                                                    |
 | ------------------------- | --------------------------------------------------------------------------------------------- |
 | Frontend                  | React 19, Vite, React Router, Tailwind CSS 4, Recharts, Framer Motion, Axios, react-hot-toast |
-| Backend                   | Python, FastAPI, Pydantic, pandas                                                             |
+| Backend                   | Python, FastAPI, LangGraph, Pydantic, pandas                                                  |
 | Database / Auth / Storage | Supabase (Postgres, Row-level security, Auth, Storage)                                        |
 | LLM runtime               | Ollama (default chat model `llama3.2`)                                                        |
 | Embeddings                | Ollama `bge-m3`                                                                               |
@@ -120,6 +136,7 @@ HirePilot/
 │   │   ├── services/                    # business logic: candidates, jobs, CSV cleaning /
 │   │   │                                #   validation / duplicates, imports, query + action services
 │   │   └── ai/
+│   │       ├── graph/               # LangGraph assistant: state, nodes, workflow
 │   │       ├── query_classifier.py      # recruitment | hr_policy | general
 │   │       ├── query_parser.py          # question → validated query type + parameters
 │   │       ├── recruitment_action_parser.py
@@ -127,8 +144,10 @@ HirePilot/
 │   │       └── rag/                     # loader, splitter, embeddings, Chroma store,
 │   │                                    #   retriever, context builder, prompts, service
 │   ├── evaluation/                      # RAG evaluation: dataset, scripts, reports
-│   ├── test_*.py                        # unit tests and manual check scripts
+│   ├── tests/                       # automated tests for the assistant
+│   ├── test_*.py                    # manual check scripts
 │   └── requirements.txt
+├── requirements.txt                 # backend Python dependencies
 └── frontend/
     └── src/
         ├── pages/                       # Home, Login, Dashboard, Jobs, Candidates,
@@ -166,7 +185,7 @@ Create a project, then create the database objects the code expects (see [Databa
 cd backend
 python -m venv .venv
 source .venv/bin/activate        # Windows: .venv\Scripts\activate
-pip install -r requirements.txt
+pip install -r ../requirements.txt
 ```
 
 Create `backend/.env`:
@@ -313,6 +332,8 @@ python -m evaluation.retrieval.evaluate_retrieval    # retrieval metrics
 python -m evaluation.generation.evaluate_generation  # end-to-end answer quality
 ```
 
+These scripts test the RAG pipeline directly, so they do not include the assistant's policy retry.
+
 Reports are written to `backend/evaluation/reports/`. Results from the latest run (embedding model `bge-m3`, chat model `llama3.2`, top-k 4, threshold 0.85, 47 chunks):
 
 | Metric                                                 | Result         |
@@ -330,34 +351,36 @@ Weakest categories are paraphrased and multi-fact questions (50% pass rate each)
 
 ## Tests
 
+The automated tests replace Ollama and Supabase with fakes, so they do not need a running model or database. Run them from `backend/` (with `backend/.env` in place):
+
 ```bash
-cd backend
-pytest
+python -m pytest tests
 ```
 
-Some tests mock the database and run without any services (for example the action proposal service). Others, such as the embedding, Chroma and RAG pipeline scripts, are manual checks that need Ollama running.
+They cover graph routing, stage commands, job lookup, duplicate names, combined search and the policy retry. They do not check how well the local model understands a question.
+
+The `test_*.py` files directly in `backend/` are manual check scripts; some need Ollama running.
 
 ---
 
 ## Known limitations
 
 - Supports one HR policy PDF workflow through a script; there is no in-app document upload yet
-- The assistant is a validated router over a fixed set of five queries, not a free-form tool-calling agent
-- Live-data answers are returned as structured data without a natural-language summary or source label
+- The assistant is a fixed graph with a set list of query types, not a free-form tool-calling agent
+- Question understanding depends on a small local model, which can misread some wordings
+- Only the combined candidate search returns a readable, labelled reply; other live-data answers are short summaries built by the frontend
 - Only one action type exists: changing a candidate's stage
-- Questions such as "who can join soon?" are not supported yet, even though `notice_period_days` is stored
 - A non-numeric `notice_period_days` value in a CSV is turned into an empty value instead of being reported as an error
 - Single-turn conversations: no memory of earlier messages
 - Requires local Ollama models; no hosted LLM provider yet
-- Candidate lookup for actions matches on name, and ambiguous names are rejected rather than disambiguated
+- Candidates that share both name and email cannot be told apart in a stage command
 
 ## Roadmap
 
-- Query by notice period and other candidate fields
+- Conversation memory
 - Tool-calling agent loop with the same approval safeguards
 - Hosted LLM provider option and response streaming
 - In-app policy document upload and management
-- Conversation memory
 - More action types (job status, notes, interview scheduling)
 - Automated end-to-end tests and CI
 - Schema migrations committed to the repository
