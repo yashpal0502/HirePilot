@@ -235,11 +235,33 @@ async def search_candidates(state: AssistantState, config: RunnableConfig):
     }
 
 
+REWRITE_PROMPT = """
+Rewrite this question as a search query for a company HR policy handbook.
+Use formal HR wording and add closely related terms.
+Return only the search query, on one line.
+
+QUESTION:
+{question}
+"""
+
+
+async def rewrite_question(state: AssistantState):
+    rewritten = await llm_service.generate_response(
+        prompt=REWRITE_PROMPT.format(question=state["question"]),
+        system_prompt="You rewrite questions into search queries.",
+    )
+    search_query = rewritten.strip() or state["question"]
+    logger.info("Retrying policy search with: %s", search_query)
+    return {"search_query": search_query}
+
+
 # ---------- HR policy and general ----------
 
 
 async def hr_policy(state: AssistantState):
-    result = await rag_service.ask_question(state["question"])
+    result = await rag_service.ask_question(
+        state["question"], search_query=state.get("search_query")
+    )
 
     return {
         "response": {

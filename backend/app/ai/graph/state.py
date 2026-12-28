@@ -12,4 +12,5 @@ class AssistantState(TypedDict, total=False):
     intent: str  # recruitment / hr_policy / general
     action: dict  # output of the action parser
     query: dict  # output of the query parser
+    search_query: str  # rewritten policy question, set only on a retry
     response: dict  # final JSON sent to the frontend

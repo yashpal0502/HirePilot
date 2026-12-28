@@ -18,10 +18,10 @@ class RAGService:
 
         self.llm_service = LLMService()
 
-    async def ask_question(self, question: str):
+    async def ask_question(self, question: str, search_query: str | None = None):
 
         # Step 1: Retrieve relevant context
-        retrieval_result = self.rag_pipeline.retrieve_context(question)
+        retrieval_result = self.rag_pipeline.retrieve_context(search_query or question)
 
         context = retrieval_result["context"]
 

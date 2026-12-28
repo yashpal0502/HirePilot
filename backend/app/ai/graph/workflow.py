@@ -12,6 +12,7 @@ from langgraph.graph import END, START, StateGraph
 
 from app.ai.graph import nodes
 from app.ai.graph.state import AssistantState
+from app.ai.rag.prompts import is_abstention
 
 # Router functions only decide which node runs next
 
@@ -45,6 +46,16 @@ def route_after_query_parser(state: AssistantState):
 def route_after_resolve_job(state: AssistantState):
     # A response here means no single job was found
     return END if "response" in state else "run_query"
+
+
+def route_after_policy(state: AssistantState):
+    not_found = is_abstention(state["response"]["answer"])
+
+    # search_query exists only after a rewrite, so we retry just once
+    if not_found and "search_query" not in state:
+        return "rewrite_question"
+
+    return END
 
 
 def build_graph():
@@ -88,7 +99,11 @@ def build_graph():
 
     graph.add_edge("create_proposal", END)
     graph.add_edge("run_query", END)
-    graph.add_edge("hr_policy", END)
+    graph.add_node("rewrite_question", nodes.rewrite_question)
+    graph.add_conditional_edges(
+        "hr_policy", route_after_policy, ["rewrite_question", END]
+    )
+    graph.add_edge("rewrite_question", "hr_policy")
     graph.add_edge("general", END)
     graph.add_edge("search_candidates", END)
 
