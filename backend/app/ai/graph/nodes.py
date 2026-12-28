@@ -10,6 +10,8 @@ import logging
 from fastapi import HTTPException
 from langchain_core.runnables import RunnableConfig
 
+import re
+
 from app.ai.graph.state import AssistantState
 from app.ai.llm_service import LLMService
 from app.ai.query_classifier import QueryClassifier
@@ -21,6 +23,8 @@ from app.services.recruitment_action_service import create_candidate_stage_propo
 from app.services.recruitment_query_service import RecruitmentQueryService
 
 logger = logging.getLogger(__name__)
+
+EMAIL_PATTERN = re.compile(r"[\w.+-]+@[\w-]+(?:\.[\w-]+)+")
 
 rag_service = RAGService()
 llm_service = LLMService()
@@ -59,7 +63,15 @@ async def classify(state: AssistantState):
 
 
 async def parse_action(state: AssistantState):
-    return {"action": await recruitment_action_parser.parse(state["question"])}
+    action = await recruitment_action_parser.parse(state["question"])
+
+    # A small model can mistype an email, so copy it from the question itself
+    email = EMAIL_PATTERN.search(state["question"])
+
+    if email and action.get("is_action"):
+        action = {**action, "candidate_name": email.group()}
+
+    return {"action": action}
 
 
 async def create_proposal(state: AssistantState, config: RunnableConfig):

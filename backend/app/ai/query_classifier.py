@@ -86,16 +86,19 @@ RULES = {
     ),
 }
 
+# Commands that change a candidate's stage, such as
+# "Move Rahul to interview" or "Please reject Priya Sharma".
 ACTION_PATTERN = re.compile(
     # The sentence may start politely: "can you please ..."
     r"^\s*(?:(?:can|could) you\s+)?(?:please\s+)?" r"(?:"
-    # 1) move <name> to <stage>
+    # 1) move <name or email> to <stage>
     r"(?:move|promote|shift|advance)\s+.+?\s+to\s+(?:the\s+)?"
     r"(?:applied|screening|(?:(?:technical|hr)[ _])?interview|selected|rejected)"
     r"(?:\s+(?:stage|round))?"
     r"|"
-    # 2) reject / select / hire <name of up to 3 words>
-    r"(?:reject|select|hire)\s+(?!(?:a|an|the)\b)[a-z.'-]+(?:\s+[a-z.'-]+){0,2}"
+    # 2) reject / select / hire <name or email>
+    r"(?:reject|select|hire)\s+(?!(?:a|an|the)\b)"
+    r"(?:[\w.+-]+@[\w.-]+|[a-z.'-]+(?:\s+[a-z.'-]+){0,2})"
     r")"
     r"\s*[.!?]?\s*$",
     re.IGNORECASE,

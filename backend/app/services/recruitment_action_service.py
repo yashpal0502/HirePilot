@@ -17,12 +17,16 @@ def create_candidate_stage_proposal(
     """
 
     try:
-        # 1. Find candidate belonging to authenticated recruiter
+        # 1. The recruiter can identify a candidate by name or by email
+        search_value = action.candidate_name.strip()
+        column = "email" if "@" in search_value else "full_name"
+
         response = (
             db.table("candidates")
-            .select("id, full_name, current_stage")
+            .select("id, full_name, email, current_stage")
             .eq("created_by", user_id)
-            .ilike("full_name", action.candidate_name.strip())
+            # "_" is a wildcard in ilike, so escape it (common in emails)
+            .ilike(column, search_value.replace("_", r"\_"))
             .execute()
         )
 
@@ -37,12 +41,19 @@ def create_candidate_stage_proposal(
 
         # 3. Handle duplicate names
         if len(candidates) > 1:
+            options = "; ".join(
+                f"{c['full_name']} - {c.get('email') or 'no email'} "
+                f"(stage: {c.get('current_stage') or 'applied'})"
+                for c in candidates
+            )
+            stage = action.target_stage.replace("_", " ")
+
             raise HTTPException(
                 status_code=status.HTTP_409_CONFLICT,
                 detail=(
-                    "Multiple candidates have this name. "
-                    "Please identify the candidate using their email "
-                    "or associated job."
+                    f"More than one candidate matches: {options}. "
+                    "Send the command again with the email, "
+                    f"for example: Move <email> to {stage}."
                 ),
             )
 
