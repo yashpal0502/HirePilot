@@ -125,6 +125,37 @@ class RecruitmentQueryService:
         # Otherwise accept part of a title, such as "analyst"
         return [job for job in jobs if wanted in job["title"].lower()]
 
+    def search_candidates(self, skill=None, stage=None, max_notice_days=None):
+
+        try:
+            query = (
+                self.db.table("candidates")
+                .select("full_name, skills, current_stage, notice_period_days")
+                .eq("created_by", self.user_id)
+            )
+
+            if stage:
+                query = query.eq("current_stage", stage)
+
+            # "is not None" because 0 days (immediate joiner) is valid
+            if max_notice_days is not None:
+                query = query.lte("notice_period_days", max_notice_days)
+
+            candidates = query.execute().data or []
+
+        except Exception:
+            raise HTTPException(status_code=500, detail="Unable to search candidates.")
+
+        # Match the skill here so that "python" also finds "Python"
+        if skill:
+            candidates = [
+                c
+                for c in candidates
+                if skill.lower() in [s.lower() for s in c.get("skills") or []]
+            ]
+
+        return candidates
+
     # ---------------------------------------
     # 4. Find Candidates by Skill
     # ---------------------------------------

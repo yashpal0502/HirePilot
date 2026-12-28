@@ -10,6 +10,7 @@ ALLOWED_QUERY_TYPES = {
     "get_open_jobs",
     "find_candidates_by_skill",
     "get_candidates_for_job",
+    "search_candidates",
 }
 
 ALLOWED_STAGES = {
@@ -28,6 +29,12 @@ REQUIRED_PARAMETERS = {
     "get_open_jobs": set(),
     "find_candidates_by_skill": {"skill"},
     "get_candidates_for_job": {"job_title"},
+    "search_candidates": set(),
+}
+
+# Parameters that may be left out
+OPTIONAL_PARAMETERS = {
+    "search_candidates": {"skill", "stage", "max_notice_days"},
 }
 
 QUERY_PARSER_PROMPT = """
@@ -54,6 +61,18 @@ Supported operations:
    Parameters: {"job_title": "job title or job ID"}
    Example: "Who applied for the Data Analyst role?"
    gives {"job_title": "Data Analyst"}
+
+6. search_candidates
+   Use this for notice period or joining time, or when
+   two or more filters are combined.
+   Parameters (include only the ones mentioned):
+   {"skill": "skill_name", "stage": "stage_name", "max_notice_days": number}
+   Stages: applied, screening, interview, technical_interview,
+   hr_interview, selected, rejected
+   Example: "Python candidates who can join within 30 days"
+   gives {"skill": "Python", "max_notice_days": 30}
+   "Immediate joiners" gives {"max_notice_days": 0}
+   "Who can join soon?" gives {"max_notice_days": 30}
 
 Rules:
 - Select exactly one supported query type.
@@ -97,7 +116,8 @@ class QueryParser:
         required = REQUIRED_PARAMETERS[query_type]
 
         # Reject unexpected parameters
-        unexpected = parameters.keys() - required
+        optional = OPTIONAL_PARAMETERS.get(query_type, set())
+        unexpected = parameters.keys() - required - optional
 
         if unexpected:
             return False, (f"Unexpected parameters: {', '.join(unexpected)}")
@@ -135,6 +155,10 @@ class QueryParser:
 
             parameters["skill"] = skill.strip()
 
+        # Validate search filters
+        if query_type == "search_candidates":
+            return self.validate_search(parameters)
+
         # Validate job title
         if query_type == "get_candidates_for_job":
 
@@ -144,6 +168,38 @@ class QueryParser:
                 return False, "Job title cannot be empty."
 
             parameters["job_title"] = title.strip()
+
+        return True, None
+
+    def validate_search(self, parameters: dict) -> tuple[bool, str | None]:
+
+        # Drop filters the LLM left empty. Small models may send
+        # the text "None" or "null" instead of leaving the filter out.
+        for key in list(parameters):
+            if str(parameters[key]).strip().lower() in ("", "none", "null"):
+                del parameters[key]
+
+        if not parameters:
+            return False, "Give at least one of: skill, stage or notice period."
+
+        if "skill" in parameters:
+            parameters["skill"] = str(parameters["skill"]).strip()
+
+        if "stage" in parameters:
+            stage = str(parameters["stage"]).strip().lower().replace(" ", "_")
+
+            if stage not in ALLOWED_STAGES:
+                return False, f"Invalid candidate stage: {stage}"
+
+            parameters["stage"] = stage
+
+        if "max_notice_days" in parameters:
+            days = str(parameters["max_notice_days"]).strip()
+
+            if not days.isdecimal():
+                return False, "Notice period must be a number of days."
+
+            parameters["max_notice_days"] = int(days)
 
         return True, None
 
@@ -193,6 +249,14 @@ class QueryParser:
 
         if not isinstance(parameters, dict):
             return self.failure("Invalid parameters format.")
+
+        # Small models sometimes pick a one-filter query but send more
+        # filters. Use the combined search for those.
+        if query_type in ("find_candidates_by_skill", "count_candidates_by_stage"):
+            extra = parameters.keys() - REQUIRED_PARAMETERS[query_type]
+
+            if extra & OPTIONAL_PARAMETERS["search_candidates"]:
+                query_type = "search_candidates"
 
         is_valid, error = self.validate_parameters(query_type, parameters)
 

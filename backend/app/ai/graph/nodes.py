@@ -199,6 +199,42 @@ async def run_query(state: AssistantState, config: RunnableConfig):
     }
 
 
+async def search_candidates(state: AssistantState, config: RunnableConfig):
+    user = config["configurable"]
+    service = RecruitmentQueryService(db=user["db"], user_id=user["user_id"])
+
+    candidates = service.search_candidates(**state["query"]["parameters"])
+
+    if candidates:
+        lines = []
+
+        for c in candidates:
+            notice = c.get("notice_period_days")
+            notice = "not specified" if notice is None else f"{notice} days"
+            lines.append(
+                f"- {c['full_name']} | stage: {c.get('current_stage')} "
+                f"| notice: {notice} | skills: {', '.join(c.get('skills') or [])}"
+            )
+
+        answer = (
+            f"Found {len(candidates)} matching candidate(s) "
+            "in your records:\n\n" + "\n".join(lines)
+        )
+    else:
+        answer = "No candidates in your records match those filters."
+
+    # The frontend shows "answer" for any intent other than "recruitment",
+    # and uses the intent text as the label
+    return {
+        "response": {
+            "intent": "Candidate Search",
+            "success": True,
+            "answer": answer,
+            "error": None,
+        }
+    }
+
+
 # ---------- HR policy and general ----------
 
 

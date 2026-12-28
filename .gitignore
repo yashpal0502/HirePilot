@@ -16,6 +16,7 @@ dist/
 # IDE
 .vscode/
 .idea/
+.pytest_cache
 
 # OS
 .DS_Store

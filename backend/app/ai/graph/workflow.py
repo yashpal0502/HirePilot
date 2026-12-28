@@ -36,6 +36,9 @@ def route_after_query_parser(state: AssistantState):
     if state["query"]["query_type"] == "get_candidates_for_job":
         return "resolve_job"
 
+    if state["query"]["query_type"] == "search_candidates":
+        return "search_candidates"
+
     return "run_query"
 
 
@@ -55,6 +58,7 @@ def build_graph():
     graph.add_node("hr_policy", nodes.hr_policy)
     graph.add_node("general", nodes.general)
     graph.add_node("resolve_job", nodes.resolve_job)
+    graph.add_node("search_candidates", nodes.search_candidates)
 
     graph.add_edge(START, "classify")
 
@@ -74,7 +78,9 @@ def build_graph():
         ["create_proposal", "parse_query"],
     )
     graph.add_conditional_edges(
-        "parse_query", route_after_query_parser, ["resolve_job", "run_query", END]
+        "parse_query",
+        route_after_query_parser,
+        ["resolve_job", "run_query", "search_candidates", END],
     )
     graph.add_conditional_edges(
         "resolve_job", route_after_resolve_job, ["run_query", END]
@@ -84,6 +90,7 @@ def build_graph():
     graph.add_edge("run_query", END)
     graph.add_edge("hr_policy", END)
     graph.add_edge("general", END)
+    graph.add_edge("search_candidates", END)
 
     return graph.compile()
 
