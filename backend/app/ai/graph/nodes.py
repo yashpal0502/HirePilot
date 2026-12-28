@@ -118,6 +118,42 @@ async def parse_query(state: AssistantState):
     }
 
 
+async def resolve_job(state: AssistantState, config: RunnableConfig):
+    """Turn the job title the recruiter typed into a job ID."""
+    user = config["configurable"]
+    service = RecruitmentQueryService(db=user["db"], user_id=user["user_id"])
+
+    title = state["query"]["parameters"]["job_title"]
+    jobs = service.find_jobs(title)
+
+    if len(jobs) == 1:
+        query = {**state["query"], "parameters": {"job_id": jobs[0]["id"]}}
+        return {"query": query}
+
+    if not jobs:
+        message = f"I couldn't find a job matching '{title}'."
+    else:
+        options = "; ".join(
+            f"{job['title']} ({job.get('location') or 'no location'}, ID {job['id']})"
+            for job in jobs
+        )
+        message = (
+            f"More than one job matches '{title}': {options}. "
+            "Please ask again with the full title or the job ID."
+        )
+
+    # The frontend shows "error" when success is False
+    return {
+        "response": {
+            "intent": "recruitment",
+            "success": False,
+            "answer": message,
+            "error": message,
+            "data": None,
+        }
+    }
+
+
 async def run_query(state: AssistantState, config: RunnableConfig):
     user = config["configurable"]
     service = RecruitmentQueryService(db=user["db"], user_id=user["user_id"])

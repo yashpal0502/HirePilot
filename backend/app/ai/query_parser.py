@@ -27,7 +27,7 @@ REQUIRED_PARAMETERS = {
     "count_candidates_by_stage": {"stage"},
     "get_open_jobs": set(),
     "find_candidates_by_skill": {"skill"},
-    "get_candidates_for_job": {"job_id"},
+    "get_candidates_for_job": {"job_title"},
 }
 
 QUERY_PARSER_PROMPT = """
@@ -51,7 +51,9 @@ Supported operations:
    Parameters: {"skill": "skill_name"}
 
 5. get_candidates_for_job
-   Parameters: {"job_id": "job_uuid"}
+   Parameters: {"job_title": "job title or job ID"}
+   Example: "Who applied for the Data Analyst role?"
+   gives {"job_title": "Data Analyst"}
 
 Rules:
 - Select exactly one supported query type.
@@ -61,6 +63,7 @@ Rules:
 - If a required parameter is unavailable, return null for it.
 - Return valid JSON only.
 - Do not include explanations or markdown.
+- Do not invent missing values, job titles or job IDs.
 
 Expected output:
 
@@ -132,18 +135,15 @@ class QueryParser:
 
             parameters["skill"] = skill.strip()
 
-        # Validate job UUID
+        # Validate job title
         if query_type == "get_candidates_for_job":
 
-            job_id = parameters["job_id"]
+            title = parameters["job_title"]
 
-            if not isinstance(job_id, str):
-                return False, "Job ID must be a string."
+            if not isinstance(title, str) or not title.strip():
+                return False, "Job title cannot be empty."
 
-            try:
-                parameters["job_id"] = str(UUID(job_id))
-            except ValueError:
-                return False, "Invalid job UUID."
+            parameters["job_title"] = title.strip()
 
         return True, None
 

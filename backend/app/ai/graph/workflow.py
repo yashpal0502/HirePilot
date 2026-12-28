@@ -13,7 +13,6 @@ from langgraph.graph import END, START, StateGraph
 from app.ai.graph import nodes
 from app.ai.graph.state import AssistantState
 
-
 # Router functions only decide which node runs next
 
 
@@ -31,7 +30,18 @@ def route_after_action_parser(state: AssistantState):
 
 
 def route_after_query_parser(state: AssistantState):
-    return "run_query" if state["query"]["success"] else END
+    if not state["query"]["success"]:
+        return END
+
+    if state["query"]["query_type"] == "get_candidates_for_job":
+        return "resolve_job"
+
+    return "run_query"
+
+
+def route_after_resolve_job(state: AssistantState):
+    # A response here means no single job was found
+    return END if "response" in state else "run_query"
 
 
 def build_graph():
@@ -44,6 +54,7 @@ def build_graph():
     graph.add_node("run_query", nodes.run_query)
     graph.add_node("hr_policy", nodes.hr_policy)
     graph.add_node("general", nodes.general)
+    graph.add_node("resolve_job", nodes.resolve_job)
 
     graph.add_edge(START, "classify")
 
@@ -63,7 +74,10 @@ def build_graph():
         ["create_proposal", "parse_query"],
     )
     graph.add_conditional_edges(
-        "parse_query", route_after_query_parser, ["run_query", END]
+        "parse_query", route_after_query_parser, ["resolve_job", "run_query", END]
+    )
+    graph.add_conditional_edges(
+        "resolve_job", route_after_resolve_job, ["run_query", END]
     )
 
     graph.add_edge("create_proposal", END)

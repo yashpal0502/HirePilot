@@ -10,8 +10,8 @@ tests = [
     ("find_candidates_by_skill", {"skill": "Python"}),
     ("find_candidates_by_skill", {"skill": ""}),
     ("count_candidates", {"unexpected": "value"}),
-    ("get_candidates_for_job", {"job_id": "invalid-id"}),
-    ("get_candidates_for_job", {"job_id": "550e8400-e29b-41d4-a716-446655440000"}),
+    ("get_candidates_for_job", {"job_title": ""}),
+    ("get_candidates_for_job", {"job_title": "Data Analyst"}),
 ]
 
 for query_type, parameters in tests:

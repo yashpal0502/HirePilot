@@ -91,6 +91,40 @@ class RecruitmentQueryService:
         except Exception:
             raise HTTPException(status_code=500, detail="Unable to retrieve open jobs.")
 
+    def find_jobs(self, title_or_id: str):
+
+        try:
+            response = (
+                self.db.table("jobs")
+                .select("id, title, department, location, status")
+                .eq("created_by", self.user_id)
+                .execute()
+            )
+
+        except Exception:
+            raise HTTPException(status_code=500, detail="Unable to search jobs.")
+
+        jobs = response.data or []
+        wanted = title_or_id.strip().lower()
+
+        # "Data Analyst role" -> "data analyst"
+        for word in (" role", " job", " position"):
+            wanted = wanted.removesuffix(word)
+
+        # Best case: the ID or the full title matches
+        exact = [
+            job
+            for job in jobs
+            if str(job["id"]).lower() == wanted
+            or job["title"].strip().lower() == wanted
+        ]
+
+        if exact:
+            return exact
+
+        # Otherwise accept part of a title, such as "analyst"
+        return [job for job in jobs if wanted in job["title"].lower()]
+
     # ---------------------------------------
     # 4. Find Candidates by Skill
     # ---------------------------------------
